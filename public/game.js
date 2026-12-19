@@ -985,6 +985,31 @@ document.getElementById("btn-hud-restart").addEventListener("click", () => {
   }
 });
 
+document.getElementById("btn-hud-menu").addEventListener("click", () => {
+  joined = false;
+  if (ws) {
+    ws.close();
+    ws = null;
+  }
+  if (localPlayer.mesh) {
+    scene.remove(localPlayer.mesh);
+    localPlayer.mesh = null;
+  }
+  for (const entry of remotePlayers.values()) {
+    scene.remove(entry.mesh);
+  }
+  remotePlayers.clear();
+  activeChaos = null;
+  chaosTimer = 0;
+  localPlayer.curse = null;
+  localPlayer.curseTimer = 0;
+  localPlayer.meltTimer = 0;
+  chaosBanner.classList.add("hidden");
+  finishBanner.classList.add("hidden");
+  hudEl.classList.add("hidden");
+  joinOverlay.classList.remove("hidden");
+});
+
 // Send local state at 20 Hz
 setInterval(() => {
   if (!joined || !ws || ws.readyState !== WebSocket.OPEN) return;
