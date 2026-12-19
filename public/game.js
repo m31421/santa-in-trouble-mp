@@ -1,0 +1,953 @@
+import * as THREE from "three";
+
+// ---------------------------------------------------------------------------
+// Web Audio Synthesizer (zero external assets)
+// ---------------------------------------------------------------------------
+class SoundFX {
+  constructor() {
+    this.ctx = null;
+  }
+  init() {
+    if (!this.ctx) {
+      const AudioCtx = window.AudioContext || window.webkitAudioContext;
+      if (AudioCtx) this.ctx = new AudioCtx();
+    }
+    if (this.ctx && this.ctx.state === "suspended") {
+      this.ctx.resume();
+    }
+  }
+  tone(freq, dur, type = "sine", vol = 0.12, slideTo = null) {
+    if (!this.ctx) return;
+    const now = this.ctx.currentTime;
+    const osc = this.ctx.createOscillator();
+    const gain = this.ctx.createGain();
+    osc.type = type;
+    osc.frequency.setValueAtTime(freq, now);
+    if (slideTo) osc.frequency.exponentialRampToValueAtTime(slideTo, now + dur);
+    gain.gain.setValueAtTime(vol, now);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + dur);
+    osc.connect(gain).connect(this.ctx.destination);
+    osc.start(now);
+    osc.stop(now + dur);
+  }
+  jump() { this.tone(260, 0.16, "triangle", 0.14, 520); }
+  bounce() { this.tone(220, 0.28, "sine", 0.18, 780); }
+  present() {
+    this.tone(587.33, 0.1, "triangle", 0.14);
+    setTimeout(() => this.tone(880, 0.16, "triangle", 0.14), 60);
+  }
+  checkpoint() {
+    this.tone(523.25, 0.12, "sine", 0.14);
+    setTimeout(() => this.tone(659.25, 0.12, "sine", 0.14), 80);
+    setTimeout(() => this.tone(783.99, 0.2, "sine", 0.14), 160);
+  }
+  bonk() { this.tone(180, 0.25, "sawtooth", 0.14, 70); }
+  win() {
+    [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => {
+      setTimeout(() => this.tone(f, 0.22, "triangle", 0.16), i * 110);
+    });
+  }
+}
+
+const sfx = new SoundFX();
+
+// ---------------------------------------------------------------------------
+// Scene, Renderer, Camera
+// ---------------------------------------------------------------------------
+const canvas = document.getElementById("game-canvas");
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
+renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+renderer.setSize(window.innerWidth, window.innerHeight);
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x0b162c);
+scene.fog = new THREE.FogExp2(0x0b162c, 0.011);
+
+const camera = new THREE.PerspectiveCamera(60, window.innerWidth / window.innerHeight, 0.1, 300);
+
+window.addEventListener("resize", () => {
+  camera.aspect = window.innerWidth / window.innerHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(window.innerWidth, window.innerHeight);
+});
+
+// Lights
+const hemiLight = new THREE.HemisphereLight(0xdbeafe, 0x1e293b, 0.85);
+scene.add(hemiLight);
+
+const dirLight = new THREE.DirectionalLight(0xfffbeb, 1.15);
+dirLight.position.set(25, 45, 20);
+dirLight.castShadow = true;
+dirLight.shadow.mapSize.set(2048, 2048);
+dirLight.shadow.camera.near = 1;
+dirLight.shadow.camera.far = 140;
+const d = 55;
+dirLight.shadow.camera.left = -d;
+dirLight.shadow.camera.right = d;
+dirLight.shadow.camera.top = d;
+dirLight.shadow.camera.bottom = -d;
+scene.add(dirLight);
+
+// Falling Snow Particles
+const snowCount = 1000;
+const snowGeo = new THREE.BufferGeometry();
+const snowPos = new Float32Array(snowCount * 3);
+for (let i = 0; i < snowCount; i++) {
+  snowPos[i * 3] = (Math.random() - 0.5) * 140;
+  snowPos[i * 3 + 1] = Math.random() * 50 - 5;
+  snowPos[i * 3 + 2] = (Math.random() - 0.5) * 180 - 40;
+}
+snowGeo.setAttribute("position", new THREE.BufferAttribute(snowPos, 3));
+const snowMat = new THREE.PointsMaterial({ color: 0xffffff, size: 0.25, transparent: true, opacity: 0.75 });
+const snowPoints = new THREE.Points(snowGeo, snowMat);
+scene.add(snowPoints);
+
+// ---------------------------------------------------------------------------
+// Santa Character Builder
+// ---------------------------------------------------------------------------
+function makeNameSprite(text) {
+  const c = document.createElement("canvas");
+  c.width = 256;
+  c.height = 64;
+  const ctx = c.getContext("2d");
+  ctx.fillStyle = "rgba(10, 20, 40, 0.72)";
+  ctx.beginPath();
+  ctx.roundRect(16, 12, 224, 40, 14);
+  ctx.fill();
+  ctx.font = "bold 24px sans-serif";
+  ctx.fillStyle = "#ffffff";
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  ctx.fillText(text, 128, 33);
+  const tex = new THREE.CanvasTexture(c);
+  const mat = new THREE.SpriteMaterial({ map: tex, transparent: true, depthTest: false });
+  const sprite = new THREE.Sprite(mat);
+  sprite.scale.set(2.2, 0.55, 1);
+  sprite.position.y = 2.45;
+  return sprite;
+}
+
+function createSantaMesh(colorHex, name) {
+  const root = new THREE.Group();
+  const suitMat = new THREE.MeshStandardMaterial({ color: colorHex, roughness: 0.55 });
+  const whiteMat = new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.7 });
+  const skinMat = new THREE.MeshStandardMaterial({ color: 0xfcd5b5, roughness: 0.6 });
+  const bootMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.5 });
+  const goldMat = new THREE.MeshStandardMaterial({ color: 0xfacc15, metalness: 0.6, roughness: 0.3 });
+
+  // Torso
+  const torso = new THREE.Mesh(new THREE.CylinderGeometry(0.36, 0.44, 0.8, 12), suitMat);
+  torso.position.y = 0.85;
+  torso.castShadow = true;
+  root.add(torso);
+
+  // Belt
+  const belt = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.43, 0.12, 12), bootMat);
+  belt.position.y = 0.68;
+  root.add(belt);
+  const buckle = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.14, 0.08), goldMat);
+  buckle.position.set(0, 0.68, 0.41);
+  root.add(buckle);
+
+  // Fur trim
+  const trim = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.46, 0.12, 12), whiteMat);
+  trim.position.y = 0.48;
+  root.add(trim);
+
+  // Head
+  const head = new THREE.Mesh(new THREE.SphereGeometry(0.28, 14, 14), skinMat);
+  head.position.y = 1.48;
+  head.castShadow = true;
+  root.add(head);
+
+  // Beard
+  const beard = new THREE.Mesh(new THREE.ConeGeometry(0.24, 0.32, 10), whiteMat);
+  beard.rotation.x = Math.PI;
+  beard.position.set(0, 1.32, 0.12);
+  root.add(beard);
+
+  // Hat
+  const hatBrim = new THREE.Mesh(new THREE.TorusGeometry(0.27, 0.07, 8, 14), whiteMat);
+  hatBrim.rotation.x = Math.PI / 2;
+  hatBrim.position.y = 1.66;
+  root.add(hatBrim);
+
+  const hatCone = new THREE.Mesh(new THREE.ConeGeometry(0.25, 0.5, 12), suitMat);
+  hatCone.position.set(0, 1.88, -0.04);
+  hatCone.rotation.x = -0.2;
+  hatCone.castShadow = true;
+  root.add(hatCone);
+
+  const pom = new THREE.Mesh(new THREE.SphereGeometry(0.08, 8, 8), whiteMat);
+  pom.position.set(0, 2.12, -0.09);
+  root.add(pom);
+
+  // Limbs
+  const legGeo = new THREE.CylinderGeometry(0.11, 0.12, 0.45, 8);
+  const leftLeg = new THREE.Mesh(legGeo, bootMat);
+  leftLeg.position.set(-0.16, 0.23, 0);
+  leftLeg.castShadow = true;
+  root.add(leftLeg);
+
+  const rightLeg = new THREE.Mesh(legGeo, bootMat);
+  rightLeg.position.set(0.16, 0.23, 0);
+  rightLeg.castShadow = true;
+  root.add(rightLeg);
+
+  const armGeo = new THREE.CylinderGeometry(0.09, 0.09, 0.5, 8);
+  const leftArm = new THREE.Mesh(armGeo, suitMat);
+  leftArm.position.set(-0.46, 0.95, 0);
+  leftArm.rotation.z = 0.2;
+  root.add(leftArm);
+
+  const rightArm = new THREE.Mesh(armGeo, suitMat);
+  rightArm.position.set(0.46, 0.95, 0);
+  rightArm.rotation.z = -0.2;
+  root.add(rightArm);
+
+  const sprite = makeNameSprite(name);
+  root.add(sprite);
+
+  root.userData = { leftLeg, rightLeg, leftArm, rightArm };
+  return root;
+}
+
+// ---------------------------------------------------------------------------
+// Obstacle Course Definition (Santa Claus in Trouble Style)
+// ---------------------------------------------------------------------------
+const platforms = [];
+const bouncePads = [];
+const snowmen = [];
+const checkpoints = [];
+const presents = [];
+
+const snowBlockMat = new THREE.MeshStandardMaterial({ color: 0xf1f5f9, roughness: 0.75 });
+const dirtBaseMat = new THREE.MeshStandardMaterial({ color: 0x475569, roughness: 0.9 });
+const iceMat = new THREE.MeshStandardMaterial({
+  color: 0x7dd3fc,
+  roughness: 0.15,
+  metalness: 0.15,
+  transparent: true,
+  opacity: 0.9,
+});
+const movingMat = new THREE.MeshStandardMaterial({ color: 0xfca5a5, roughness: 0.5 });
+
+function addPlatform(x, y, z, w, h, d, opts = {}) {
+  const type = opts.type || "normal"; // normal | ice | moving
+  const group = new THREE.Group();
+  const topMat = type === "ice" ? iceMat : type === "moving" ? movingMat : snowBlockMat;
+
+  const top = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), topMat);
+  top.receiveShadow = true;
+  top.castShadow = true;
+  group.add(top);
+
+  if (type === "normal") {
+    const base = new THREE.Mesh(new THREE.BoxGeometry(w * 0.92, h * 0.6, d * 0.92), dirtBaseMat);
+    base.position.y = -h * 0.7;
+    group.add(base);
+  }
+
+  group.position.set(x, y, z);
+  scene.add(group);
+
+  const plat = {
+    mesh: group,
+    baseX: x,
+    baseY: y,
+    baseZ: z,
+    x,
+    y,
+    z,
+    prevX: x,
+    prevY: y,
+    prevZ: z,
+    w,
+    h,
+    d,
+    type,
+    moveAxis: opts.moveAxis || null,
+    moveAmp: opts.moveAmp || 0,
+    moveSpeed: opts.moveSpeed || 1,
+    movePhase: opts.movePhase || 0,
+  };
+  platforms.push(plat);
+  return plat;
+}
+
+function addBouncePad(x, y, z) {
+  const pad = new THREE.Mesh(
+    new THREE.CylinderGeometry(1.1, 1.2, 0.25, 16),
+    new THREE.MeshStandardMaterial({ color: 0xf59e0b, emissive: 0x78350f, roughness: 0.3 })
+  );
+  pad.position.set(x, y + 0.13, z);
+  pad.receiveShadow = true;
+  scene.add(pad);
+  bouncePads.push({ x, y: y + 0.13, z, r: 1.25, mesh: pad });
+}
+
+function addSnowman(x, y, z, axis = "x", amp = 2.5, speed = 1.6, phase = 0) {
+  const g = new THREE.Group();
+  const white = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.7 });
+  const coal = new THREE.MeshStandardMaterial({ color: 0x0f172a });
+  const carrot = new THREE.MeshStandardMaterial({ color: 0xf97316 });
+
+  const b1 = new THREE.Mesh(new THREE.SphereGeometry(0.55, 12, 12), white);
+  b1.position.y = 0.5;
+  b1.castShadow = true;
+  const b2 = new THREE.Mesh(new THREE.SphereGeometry(0.4, 12, 12), white);
+  b2.position.y = 1.2;
+  b2.castShadow = true;
+  const b3 = new THREE.Mesh(new THREE.SphereGeometry(0.28, 12, 12), white);
+  b3.position.y = 1.72;
+  b3.castShadow = true;
+
+  const nose = new THREE.Mesh(new THREE.ConeGeometry(0.06, 0.25, 8), carrot);
+  nose.rotation.x = Math.PI / 2;
+  nose.position.set(0, 1.72, 0.32);
+
+  const hat = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.22, 0.32, 10), coal);
+  hat.position.y = 2.08;
+
+  g.add(b1, b2, b3, nose, hat);
+  g.position.set(x, y, z);
+  scene.add(g);
+
+  snowmen.push({ mesh: g, baseX: x, baseY: y, baseZ: z, x, y, z, axis, amp, speed, phase });
+}
+
+function addCheckpoint(id, x, y, z) {
+  const g = new THREE.Group();
+  const pole = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.06, 0.06, 2.2, 8),
+    new THREE.MeshStandardMaterial({ color: 0xe2e8f0, metalness: 0.5 })
+  );
+  pole.position.y = 1.1;
+  const flagMat = new THREE.MeshStandardMaterial({ color: 0xfacc15, emissive: 0x854d0e });
+  const flag = new THREE.Mesh(new THREE.BoxGeometry(0.9, 0.5, 0.08), flagMat);
+  flag.position.set(0.45, 1.9, 0);
+  g.add(pole, flag);
+  g.position.set(x, y, z);
+  scene.add(g);
+  checkpoints.push({ id, x, y, z, flagMat, activated: id === 0 });
+}
+
+function addPresent(id, x, y, z, color = 0xef4444) {
+  const g = new THREE.Group();
+  const box = new THREE.Mesh(
+    new THREE.BoxGeometry(0.75, 0.75, 0.75),
+    new THREE.MeshStandardMaterial({ color, roughness: 0.4 })
+  );
+  box.castShadow = true;
+  const ribbonMat = new THREE.MeshStandardMaterial({ color: 0xfef08a, emissive: 0x713f12 });
+  const r1 = new THREE.Mesh(new THREE.BoxGeometry(0.8, 0.78, 0.16), ribbonMat);
+  const r2 = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.78, 0.8), ribbonMat);
+  g.add(box, r1, r2);
+  g.position.set(x, y, z);
+  scene.add(g);
+  presents.push({ id, mesh: g, baseY: y, x, z, collected: false });
+}
+
+// Build Course Layout
+// Start Area
+addPlatform(0, 0, 0, 9, 1, 9);
+addCheckpoint(0, 0, 0.5, 2.5);
+
+// Stepping Stones
+addPlatform(0, 0.5, -8, 4.5, 0.8, 4.5);
+addPresent(0, 0, 1.8, -8, 0xef4444);
+
+addPlatform(-3.5, 1.2, -14.5, 4.2, 0.8, 4.2);
+addPresent(1, -3.5, 2.5, -14.5, 0x22c55e);
+
+addPlatform(2.5, 1.8, -20.5, 4.2, 0.8, 4.2);
+addPresent(2, 2.5, 3.1, -20.5, 0x3b82f6);
+
+// Ice Bridge + Patrolling Snowman
+addPlatform(0, 2.0, -31, 6, 0.8, 12, { type: "ice" });
+addSnowman(0, 2.4, -31, "x", 2.1, 1.8, 0);
+addPresent(3, -1.8, 3.3, -29, 0xa855f7);
+addPresent(4, 1.8, 3.3, -33, 0xec4899);
+
+// Checkpoint 1 + Bounce Pad
+addPlatform(0, 2.0, -42, 7, 1, 6);
+addCheckpoint(1, -2.2, 2.5, -42);
+addBouncePad(0, 2.5, -43.5);
+
+// High Moving Platforms
+addPlatform(0, 5.5, -52, 4.5, 0.8, 4.5, { type: "moving", moveAxis: "x", moveAmp: 3.8, moveSpeed: 1.3, movePhase: 0 });
+addPresent(5, 0, 7.0, -52, 0xf97316);
+
+addPlatform(0, 6.0, -60, 4.5, 0.8, 4.5, { type: "moving", moveAxis: "x", moveAmp: 3.8, moveSpeed: 1.3, movePhase: Math.PI });
+addPresent(6, 0, 7.5, -60, 0x14b8a6);
+
+// Vertical Elevator Platform
+addPlatform(0, 7.0, -68, 5, 0.8, 5, { type: "moving", moveAxis: "y", moveAmp: 2.2, moveSpeed: 1.5, movePhase: 0 });
+addPresent(7, 0, 9.8, -68, 0xeab308);
+
+// Snowman Gauntlet Platform + Checkpoint 2
+addPlatform(0, 8.0, -80, 8, 1, 14);
+addCheckpoint(2, 2.8, 8.5, -75);
+addSnowman(0, 8.5, -79, "x", 2.8, 2.2, 0);
+addSnowman(0, 8.5, -83.5, "x", 2.8, 2.2, Math.PI);
+addPresent(8, 0, 9.8, -81.2, 0xef4444);
+
+// Final Ice Sprint
+addPlatform(-2.5, 8.5, -92, 3.8, 0.8, 6, { type: "ice" });
+addPresent(9, -2.5, 9.8, -92, 0x3b82f6);
+addPlatform(2.5, 9.0, -99, 3.8, 0.8, 6, { type: "ice" });
+addPresent(10, 2.5, 10.3, -99, 0x22c55e);
+
+// Finish Platform + Sleigh
+addPlatform(0, 9.5, -110, 11, 1.2, 11);
+addPresent(11, 0, 11.2, -106.5, 0xfacc15);
+
+const finishZone = { x: 0, y: 10.1, z: -111.5, r: 3.0 };
+const sleigh = new THREE.Group();
+const sleighBody = new THREE.Mesh(
+  new THREE.BoxGeometry(2.6, 1.0, 3.6),
+  new THREE.MeshStandardMaterial({ color: 0xb91c1c, roughness: 0.4 })
+);
+sleighBody.position.y = 0.8;
+sleighBody.castShadow = true;
+const runnerMat = new THREE.MeshStandardMaterial({ color: 0xfacc15, metalness: 0.7, roughness: 0.25 });
+const rLeft = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.22, 4.2), runnerMat);
+rLeft.position.set(-1.1, 0.15, 0);
+const rRight = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.22, 4.2), runnerMat);
+rRight.position.set(1.1, 0.15, 0);
+sleigh.add(sleighBody, rLeft, rRight);
+sleigh.position.set(finishZone.x, finishZone.y, finishZone.z);
+scene.add(sleigh);
+
+// ---------------------------------------------------------------------------
+// Local Player State & Controls
+// ---------------------------------------------------------------------------
+const keys = {};
+let camYaw = 0;
+let camPitch = 0.42;
+let isDragging = false;
+let lastMouseX = 0;
+let lastMouseY = 0;
+
+window.addEventListener("keydown", (e) => {
+  keys[e.code] = true;
+  if (e.code === "Space") e.preventDefault();
+});
+window.addEventListener("keyup", (e) => {
+  keys[e.code] = false;
+});
+canvas.addEventListener("mousedown", (e) => {
+  isDragging = true;
+  lastMouseX = e.clientX;
+  lastMouseY = e.clientY;
+});
+window.addEventListener("mouseup", () => { isDragging = false; });
+window.addEventListener("mousemove", (e) => {
+  if (!isDragging) return;
+  camYaw -= (e.clientX - lastMouseX) * 0.006;
+  camPitch = Math.max(0.12, Math.min(1.1, camPitch + (e.clientY - lastMouseY) * 0.005));
+  lastMouseX = e.clientX;
+  lastMouseY = e.clientY;
+});
+
+const localPlayer = {
+  id: null,
+  name: "Santa",
+  color: "#e63946",
+  x: 0,
+  y: 2,
+  z: 0,
+  vx: 0,
+  vy: 0,
+  vz: 0,
+  ry: 0,
+  grounded: false,
+  coyoteTimer: 0,
+  jumpBuffer: 0,
+  onIce: false,
+  standingPlat: null,
+  checkpoint: 0,
+  presents: 0,
+  finished: false,
+  anim: "idle",
+  mesh: null,
+};
+
+// ---------------------------------------------------------------------------
+// Multiplayer State & WebSocket
+// ---------------------------------------------------------------------------
+let ws = null;
+let joined = false;
+let serverTimeOffset = 0; // localNow + offset ≈ serverTime
+let raceStartTime = 0;
+const remotePlayers = new Map(); // id -> { mesh, targetX, targetY, targetZ, targetRy, data }
+
+function getSyncedServerTime() {
+  return performance.now() / 1000 + serverTimeOffset;
+}
+
+const hudEl = document.getElementById("hud");
+const joinOverlay = document.getElementById("join-overlay");
+const hudRoom = document.getElementById("hud-room");
+const hudPresents = document.getElementById("hud-presents");
+const hudTimer = document.getElementById("hud-timer");
+const leaderboardList = document.getElementById("leaderboard-list");
+const toastEl = document.getElementById("toast");
+const finishBanner = document.getElementById("finish-banner");
+const finishSummary = document.getElementById("finish-summary");
+
+let toastTimeout = null;
+function showToast(msg) {
+  toastEl.textContent = msg;
+  toastEl.classList.remove("hidden");
+  clearTimeout(toastTimeout);
+  toastTimeout = setTimeout(() => toastEl.classList.add("hidden"), 2500);
+}
+
+function respawnAtCheckpoint() {
+  const cp = checkpoints.find((c) => c.id === localPlayer.checkpoint) || checkpoints[0];
+  localPlayer.x = cp.x;
+  localPlayer.y = cp.y + 1.5;
+  localPlayer.z = cp.z;
+  localPlayer.vx = 0;
+  localPlayer.vy = 0;
+  localPlayer.vz = 0;
+  localPlayer.grounded = false;
+}
+
+function resetLocalCourse() {
+  localPlayer.checkpoint = 0;
+  localPlayer.presents = 0;
+  localPlayer.finished = false;
+  checkpoints.forEach((c) => {
+    c.activated = c.id === 0;
+    c.flagMat.color.setHex(c.activated ? 0x22c55e : 0xfacc15);
+  });
+  presents.forEach((p) => {
+    p.collected = false;
+    p.mesh.visible = true;
+  });
+  hudPresents.textContent = `0 / ${presents.length}`;
+  finishBanner.classList.add("hidden");
+  respawnAtCheckpoint();
+}
+
+function renderLeaderboard(players) {
+  const sorted = [...players].sort((a, b) => {
+    if (a.finishTime !== null && b.finishTime !== null) return a.finishTime - b.finishTime;
+    if (a.finishTime !== null) return -1;
+    if (b.finishTime !== null) return 1;
+    return b.presents - a.presents;
+  });
+  leaderboardList.innerHTML = "";
+  for (const p of sorted) {
+    const li = document.createElement("li");
+    const status = p.finishTime !== null ? `${p.finishTime}s` : `${p.presents}🎁`;
+    li.innerHTML = `<span><span class="player-dot" style="background:${p.color}"></span>${p.name}</span><strong>${status}</strong>`;
+    leaderboardList.appendChild(li);
+  }
+}
+
+function spawnOrUpdateRemote(p) {
+  if (p.id === localPlayer.id) return;
+  let entry = remotePlayers.get(p.id);
+  if (!entry) {
+    const mesh = createSantaMesh(p.color, p.name);
+    mesh.position.set(p.x, p.y, p.z);
+    scene.add(mesh);
+    entry = {
+      mesh,
+      targetX: p.x,
+      targetY: p.y,
+      targetZ: p.z,
+      targetRy: p.ry,
+      data: p,
+    };
+    remotePlayers.set(p.id, entry);
+  } else {
+    entry.targetX = p.x;
+    entry.targetY = p.y;
+    entry.targetZ = p.z;
+    entry.targetRy = p.ry;
+    entry.data = p;
+  }
+}
+
+function connectAndJoin(name, room) {
+  const proto = location.protocol === "https:" ? "wss:" : "ws:";
+  ws = new WebSocket(`${proto}//${location.host}/ws`);
+
+  ws.addEventListener("open", () => {
+    ws.send(JSON.stringify({ type: "join", name, room }));
+  });
+
+  ws.addEventListener("message", (ev) => {
+    const msg = JSON.parse(ev.data);
+    if (msg.type === "welcome") {
+      localPlayer.id = msg.id;
+      localPlayer.name = name;
+      localPlayer.color = msg.color;
+      serverTimeOffset = msg.serverTime - performance.now() / 1000;
+      raceStartTime = msg.raceStartTime;
+
+      if (localPlayer.mesh) scene.remove(localPlayer.mesh);
+      localPlayer.mesh = createSantaMesh(localPlayer.color, localPlayer.name);
+      scene.add(localPlayer.mesh);
+
+      resetLocalCourse();
+      hudRoom.textContent = msg.room;
+      joinOverlay.classList.add("hidden");
+      hudEl.classList.remove("hidden");
+      joined = true;
+
+      msg.players.forEach(spawnOrUpdateRemote);
+      renderLeaderboard(msg.players);
+      showToast(`Joined room ${msg.room}!`);
+    } else if (msg.type === "player_join") {
+      spawnOrUpdateRemote(msg.player);
+      showToast(`${msg.player.name} joined the race!`);
+    } else if (msg.type === "snapshot") {
+      serverTimeOffset = msg.t - performance.now() / 1000;
+      msg.players.forEach(spawnOrUpdateRemote);
+      renderLeaderboard(msg.players);
+    } else if (msg.type === "leave") {
+      const entry = remotePlayers.get(msg.id);
+      if (entry) {
+        scene.remove(entry.mesh);
+        remotePlayers.delete(msg.id);
+      }
+    } else if (msg.type === "player_finished") {
+      showToast(`🎅 ${msg.name} finished in ${msg.finishTime}s (${msg.presents} presents)!`);
+    } else if (msg.type === "race_restart") {
+      serverTimeOffset = msg.serverTime - performance.now() / 1000;
+      raceStartTime = msg.raceStartTime;
+      resetLocalCourse();
+      showToast("Race restarted!");
+    }
+  });
+
+  ws.addEventListener("close", () => {
+    showToast("Disconnected from server.");
+  });
+}
+
+document.getElementById("join-form").addEventListener("submit", (e) => {
+  e.preventDefault();
+  sfx.init();
+  const name = document.getElementById("player-name").value.trim() || "Santa";
+  const room = document.getElementById("room-code").value.trim() || "XMAS";
+  connectAndJoin(name, room);
+});
+
+document.getElementById("btn-restart").addEventListener("click", () => {
+  if (ws && ws.readyState === WebSocket.OPEN) {
+    ws.send(JSON.stringify({ type: "restart" }));
+  }
+});
+
+// Send local state at 20 Hz
+setInterval(() => {
+  if (!joined || !ws || ws.readyState !== WebSocket.OPEN) return;
+  ws.send(
+    JSON.stringify({
+      type: "state",
+      x: localPlayer.x,
+      y: localPlayer.y,
+      z: localPlayer.z,
+      ry: localPlayer.ry,
+      anim: localPlayer.anim,
+      presents: localPlayer.presents,
+      checkpoint: localPlayer.checkpoint,
+    })
+  );
+}, 50);
+
+// ---------------------------------------------------------------------------
+// Main Game Loop
+// ---------------------------------------------------------------------------
+let lastFrame = performance.now();
+
+function animateSanta(mesh, anim, t) {
+  const { leftLeg, rightLeg, leftArm, rightArm } = mesh.userData;
+  if (anim === "run") {
+    const swing = Math.sin(t * 14) * 0.65;
+    leftLeg.rotation.x = swing;
+    rightLeg.rotation.x = -swing;
+    leftArm.rotation.x = -swing * 0.8;
+    rightArm.rotation.x = swing * 0.8;
+  } else if (anim === "jump") {
+    leftLeg.rotation.x = -0.35;
+    rightLeg.rotation.x = 0.35;
+    leftArm.rotation.x = -0.9;
+    rightArm.rotation.x = -0.9;
+  } else {
+    leftLeg.rotation.x = 0;
+    rightLeg.rotation.x = 0;
+    leftArm.rotation.x = 0;
+    rightArm.rotation.x = 0;
+  }
+}
+
+function updateWorldObjects(t) {
+  // Moving platforms driven by synced server time
+  for (const p of platforms) {
+    p.prevX = p.x;
+    p.prevY = p.y;
+    p.prevZ = p.z;
+    if (p.type === "moving") {
+      const offset = Math.sin(t * p.moveSpeed + p.movePhase) * p.moveAmp;
+      p.x = p.baseX + (p.moveAxis === "x" ? offset : 0);
+      p.y = p.baseY + (p.moveAxis === "y" ? offset : 0);
+      p.z = p.baseZ + (p.moveAxis === "z" ? offset : 0);
+      p.mesh.position.set(p.x, p.y, p.z);
+    }
+  }
+
+  // Patrolling snowmen
+  for (const s of snowmen) {
+    const offset = Math.sin(t * s.speed + s.phase) * s.amp;
+    s.x = s.baseX + (s.axis === "x" ? offset : 0);
+    s.z = s.baseZ + (s.axis === "z" ? offset : 0);
+    s.mesh.position.set(s.x, s.y, s.z);
+    s.mesh.rotation.y = Math.cos(t * s.speed + s.phase) >= 0 ? Math.PI / 2 : -Math.PI / 2;
+  }
+
+  // Spinning presents
+  for (const pr of presents) {
+    if (!pr.collected) {
+      pr.mesh.rotation.y = t * 2.2 + pr.id;
+      pr.mesh.position.y = pr.baseY + Math.sin(t * 3 + pr.id) * 0.22;
+    }
+  }
+}
+
+function updateLocalPlayer(dt, t) {
+  if (!joined || !localPlayer.mesh) return;
+
+  if (keys["KeyQ"]) camYaw += 2.0 * dt;
+  if (keys["KeyE"]) camYaw -= 2.0 * dt;
+  if (keys["KeyR"]) {
+    respawnAtCheckpoint();
+    return;
+  }
+
+  // Carry player with moving platform
+  if (localPlayer.grounded && localPlayer.standingPlat) {
+    const sp = localPlayer.standingPlat;
+    localPlayer.x += sp.x - sp.prevX;
+    localPlayer.y += sp.y - sp.prevY;
+    localPlayer.z += sp.z - sp.prevZ;
+  }
+
+  // Input direction relative to camera yaw
+  let inX = 0;
+  let inZ = 0;
+  if (keys["KeyW"] || keys["ArrowUp"]) inZ -= 1;
+  if (keys["KeyS"] || keys["ArrowDown"]) inZ += 1;
+  if (keys["KeyA"] || keys["ArrowLeft"]) inX -= 1;
+  if (keys["KeyD"] || keys["ArrowRight"]) inX += 1;
+
+  const mag = Math.hypot(inX, inZ);
+  if (mag > 0) {
+    inX /= mag;
+    inZ /= mag;
+  }
+
+  const sinY = Math.sin(camYaw);
+  const cosY = Math.cos(camYaw);
+  const moveX = inX * cosY + inZ * sinY;
+  const moveZ = -inX * sinY + inZ * cosY;
+
+  const maxSpeed = 9.5;
+  const accel = localPlayer.grounded ? (localPlayer.onIce ? 8 : 48) : 24;
+  const friction = localPlayer.grounded ? (localPlayer.onIce ? 1.5 : 14) : 2;
+
+  if (mag > 0) {
+    localPlayer.vx += moveX * accel * dt;
+    localPlayer.vz += moveZ * accel * dt;
+    const horiz = Math.hypot(localPlayer.vx, localPlayer.vz);
+    if (horiz > maxSpeed) {
+      localPlayer.vx = (localPlayer.vx / horiz) * maxSpeed;
+      localPlayer.vz = (localPlayer.vz / horiz) * maxSpeed;
+    }
+    localPlayer.ry = Math.atan2(moveX, moveZ);
+  } else {
+    const damp = Math.max(0, 1 - friction * dt);
+    localPlayer.vx *= damp;
+    localPlayer.vz *= damp;
+  }
+
+  // Jump buffering & coyote time
+  if (keys["Space"]) {
+    localPlayer.jumpBuffer = 0.14;
+  } else {
+    localPlayer.jumpBuffer = Math.max(0, localPlayer.jumpBuffer - dt);
+  }
+
+  if (localPlayer.grounded) {
+    localPlayer.coyoteTimer = 0.12;
+  } else {
+    localPlayer.coyoteTimer = Math.max(0, localPlayer.coyoteTimer - dt);
+  }
+
+  if (localPlayer.jumpBuffer > 0 && localPlayer.coyoteTimer > 0) {
+    localPlayer.vy = 11.5;
+    localPlayer.grounded = false;
+    localPlayer.coyoteTimer = 0;
+    localPlayer.jumpBuffer = 0;
+    sfx.jump();
+  }
+
+  // Gravity
+  localPlayer.vy -= 28 * dt;
+
+  // Integrate
+  const prevY = localPlayer.y;
+  localPlayer.x += localPlayer.vx * dt;
+  localPlayer.y += localPlayer.vy * dt;
+  localPlayer.z += localPlayer.vz * dt;
+
+  // Platform collisions (top-surface landing)
+  localPlayer.grounded = false;
+  localPlayer.onIce = false;
+  localPlayer.standingPlat = null;
+  const radius = 0.35;
+
+  for (const p of platforms) {
+    const topY = p.y + p.h * 0.5;
+    const halfW = p.w * 0.5 + radius;
+    const halfD = p.d * 0.5 + radius;
+    if (Math.abs(localPlayer.x - p.x) <= halfW && Math.abs(localPlayer.z - p.z) <= halfD) {
+      if (localPlayer.vy <= 0 && prevY >= topY - 0.35 && localPlayer.y <= topY + 0.08) {
+        localPlayer.y = topY;
+        localPlayer.vy = 0;
+        localPlayer.grounded = true;
+        localPlayer.onIce = p.type === "ice";
+        localPlayer.standingPlat = p;
+        break;
+      }
+    }
+  }
+
+  // Bounce pads
+  for (const b of bouncePads) {
+    if (Math.hypot(localPlayer.x - b.x, localPlayer.z - b.z) < b.r && Math.abs(localPlayer.y - b.y) < 1.0) {
+      localPlayer.vy = 18.5;
+      localPlayer.grounded = false;
+      sfx.bounce();
+    }
+  }
+
+  // Snowmen hazards
+  for (const s of snowmen) {
+    if (Math.hypot(localPlayer.x - s.x, localPlayer.z - s.z) < 0.95 && Math.abs(localPlayer.y - s.y) < 1.6) {
+      sfx.bonk();
+      showToast("Bonked by a Snowman!");
+      respawnAtCheckpoint();
+      return;
+    }
+  }
+
+  // Checkpoints
+  for (const cp of checkpoints) {
+    if (!cp.activated && Math.hypot(localPlayer.x - cp.x, localPlayer.z - cp.z) < 2.2 && Math.abs(localPlayer.y - cp.y) < 2.5) {
+      cp.activated = true;
+      cp.flagMat.color.setHex(0x22c55e);
+      localPlayer.checkpoint = Math.max(localPlayer.checkpoint, cp.id);
+      sfx.checkpoint();
+      showToast("Checkpoint reached!");
+    }
+  }
+
+  // Presents
+  for (const pr of presents) {
+    if (!pr.collected && Math.hypot(localPlayer.x - pr.x, localPlayer.z - pr.z) < 1.25 && Math.abs(localPlayer.y - pr.baseY) < 1.5) {
+      pr.collected = true;
+      pr.mesh.visible = false;
+      localPlayer.presents += 1;
+      hudPresents.textContent = `${localPlayer.presents} / ${presents.length}`;
+      sfx.present();
+    }
+  }
+
+  // Finish Line
+  if (
+    !localPlayer.finished &&
+    Math.hypot(localPlayer.x - finishZone.x, localPlayer.z - finishZone.z) < finishZone.r &&
+    Math.abs(localPlayer.y - finishZone.y) < 2.5
+  ) {
+    localPlayer.finished = true;
+    sfx.win();
+    const elapsed = (t - raceStartTime).toFixed(2);
+    finishSummary.textContent = `You reached the sleigh in ${elapsed}s with ${localPlayer.presents} / ${presents.length} presents!`;
+    finishBanner.classList.remove("hidden");
+    if (ws && ws.readyState === WebSocket.OPEN) {
+      ws.send(JSON.stringify({ type: "finish", presents: localPlayer.presents }));
+    }
+  }
+
+  // Fall out of sky
+  if (localPlayer.y < -12) {
+    sfx.bonk();
+    respawnAtCheckpoint();
+  }
+
+  // Animation state
+  const horizSpeed = Math.hypot(localPlayer.vx, localPlayer.vz);
+  localPlayer.anim = !localPlayer.grounded ? "jump" : horizSpeed > 0.6 ? "run" : "idle";
+  localPlayer.mesh.position.set(localPlayer.x, localPlayer.y, localPlayer.z);
+  localPlayer.mesh.rotation.y = localPlayer.ry;
+  animateSanta(localPlayer.mesh, localPlayer.anim, t);
+
+  // Timer HUD
+  if (!localPlayer.finished) {
+    hudTimer.textContent = `${Math.max(0, t - raceStartTime).toFixed(1)}s`;
+  }
+}
+
+function updateCamera() {
+  const targetX = joined ? localPlayer.x : 0;
+  const targetY = joined ? localPlayer.y + 1.6 : 4;
+  const targetZ = joined ? localPlayer.z : -12;
+  const dist = joined ? 9.5 : 22;
+
+  const cx = targetX + Math.sin(camYaw) * Math.cos(camPitch) * dist;
+  const cy = targetY + Math.sin(camPitch) * dist;
+  const cz = targetZ + Math.cos(camYaw) * Math.cos(camPitch) * dist;
+
+  camera.position.lerp(new THREE.Vector3(cx, cy, cz), 0.18);
+  camera.lookAt(targetX, targetY, targetZ);
+}
+
+function loop(now) {
+  requestAnimationFrame(loop);
+  const dt = Math.min(0.05, (now - lastFrame) / 1000);
+  lastFrame = now;
+  const t = getSyncedServerTime();
+
+  // Animate snow
+  const posAttr = snowGeo.attributes.position;
+  for (let i = 0; i < snowCount; i++) {
+    let y = posAttr.getY(i) - dt * 3.5;
+    if (y < -10) y = 45;
+    posAttr.setY(i, y);
+  }
+  posAttr.needsUpdate = true;
+
+  updateWorldObjects(t);
+  updateLocalPlayer(dt, t);
+
+  // Interpolate remote Santas
+  for (const entry of remotePlayers.values()) {
+    entry.mesh.position.lerp(new THREE.Vector3(entry.targetX, entry.targetY, entry.targetZ), 0.25);
+    entry.mesh.rotation.y = entry.targetRy;
+    animateSanta(entry.mesh, entry.data.anim || "idle", t);
+  }
+
+  updateCamera();
+  renderer.render(scene, camera);
+}
+
+requestAnimationFrame(loop);

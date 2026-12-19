@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Santa Claus in Trouble — Online Multiplayer</title>
+  <link rel="stylesheet" href="/style.css" />
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js"
+      }
+    }
+  </script>
+</head>
+<body>
+  <canvas id="game-canvas"></canvas>
+
+  <!-- Join Overlay -->
+  <div id="join-overlay" class="overlay">
+    <div class="card">
+      <div class="badge">ONLINE MULTIPLAYER PROTOTYPE</div>
+      <h1>Santa Claus in Trouble</h1>
+      <p class="subtitle">Race across floating winter obstacle courses, collect lost presents, dodge snowmen, and reach the sleigh first!</p>
+
+      <form id="join-form">
+        <label>
+          <span>Your Name</span>
+          <input id="player-name" type="text" maxlength="16" placeholder="Santa" value="Santa" required />
+        </label>
+        <label>
+          <span>Room Code</span>
+          <input id="room-code" type="text" maxlength="8" placeholder="XMAS" value="XMAS" required />
+        </label>
+        <button type="submit" class="btn-primary">Join Race</button>
+      </form>
+
+      <div class="controls-hint">
+        <strong>Controls:</strong> <code>WASD</code> / Arrows to move &bull; <code>Space</code> Jump &bull; <code>Q / E</code> or Mouse Drag to rotate camera &bull; <code>R</code> Respawn
+      </div>
+    </div>
+  </div>
+
+  <!-- HUD -->
+  <div id="hud" class="hidden">
+    <div class="hud-top-left">
+      <div class="hud-pill">Room: <strong id="hud-room">XMAS</strong></div>
+      <div class="hud-pill">Presents: <strong id="hud-presents">0 / 12</strong></div>
+      <div class="hud-pill">Time: <strong id="hud-timer">0.0s</strong></div>
+    </div>
+
+    <div class="hud-top-right">
+      <div class="leaderboard">
+        <div class="leaderboard-title">Santas in Room</div>
+        <ul id="leaderboard-list"></ul>
+      </div>
+    </div>
+
+    <div id="toast" class="toast hidden"></div>
+
+    <div id="finish-banner" class="overlay hidden">
+      <div class="card finish-card">
+        <h2>Sleigh Reached!</h2>
+        <p id="finish-summary"></p>
+        <div class="finish-actions">
+          <button id="btn-restart" class="btn-primary">Restart Race for Room</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="/game.js"></script>
+</body>
+</html>
