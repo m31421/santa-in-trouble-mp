@@ -30,17 +30,17 @@ html, body {
   display: flex;
   align-items: center;
   justify-content: center;
-  background: #ffffff;
-  color: #000000;
+  background: #000000;
+  color: #ffffff;
   z-index: 20;
   padding: 20px;
 }
 
-/* 1-Bit Monochrome LCD Menu */
+/* 1-Bit Monochrome LCD Menu (Inverted: White on Black) */
 .mono-menu {
   width: min(440px, 94vw);
-  background: #ffffff;
-  color: #000000;
+  background: #000000;
+  color: #ffffff;
   font-family: "Silkscreen", "Courier New", monospace;
   text-align: center;
   padding: 24px 20px;
@@ -50,14 +50,14 @@ html, body {
   font-size: 20px;
   font-weight: 700;
   letter-spacing: 0.08em;
-  color: #000000;
+  color: #ffffff;
   margin-bottom: 6px;
 }
 
 .mono-subtitle {
   font-size: 11px;
   letter-spacing: 0.06em;
-  color: #000000;
+  color: #ffffff;
   margin-bottom: 20px;
 }
 
@@ -79,14 +79,15 @@ form {
 }
 
 .mono-row:focus-within {
-  background: #000000;
-  color: #ffffff;
+  background: #ffffff;
+  color: #000000;
 }
 
 .mono-row:focus-within input,
 .mono-row:focus-within select {
-  background: #000000;
-  color: #ffffff;
+  background: #ffffff;
+  color: #000000;
+  border-bottom-color: #000000;
 }
 
 .mono-label {
@@ -100,9 +101,9 @@ input, select {
   min-width: 0;
   padding: 4px 6px;
   border: none;
-  border-bottom: 2px solid #000000;
-  background: #ffffff;
-  color: #000000;
+  border-bottom: 2px solid #ffffff;
+  background: #000000;
+  color: #ffffff;
   font-family: "Silkscreen", "Courier New", monospace;
   font-size: 14px;
   font-weight: 700;
@@ -126,9 +127,9 @@ input, select {
 
 .char-btn {
   padding: 6px 8px;
-  border: 2px solid #000000;
-  background: #ffffff;
-  color: #000000;
+  border: 2px solid #ffffff;
+  background: #000000;
+  color: #ffffff;
   font-family: "Silkscreen", "Courier New", monospace;
   font-size: 12px;
   font-weight: 700;
@@ -137,20 +138,20 @@ input, select {
 }
 
 .char-btn:hover {
-  background: #e5e5e5;
+  background: #222222;
 }
 
 .char-btn.active {
-  background: #000000;
-  color: #ffffff;
+  background: #ffffff;
+  color: #000000;
 }
 
 .btn-primary {
   margin: 12px 8px 0;
   padding: 10px 14px;
-  border: 2px solid #000000;
-  background: #000000;
-  color: #ffffff;
+  border: 2px solid #ffffff;
+  background: #ffffff;
+  color: #000000;
   font-family: "Silkscreen", "Courier New", monospace;
   font-size: 15px;
   font-weight: 700;
@@ -159,15 +160,15 @@ input, select {
 }
 
 .btn-primary:hover {
-  background: #ffffff;
-  color: #000000;
+  background: #000000;
+  color: #ffffff;
 }
 
 .mono-hints {
   margin-top: 18px;
   font-size: 11px;
   line-height: 1.7;
-  color: #000000;
+  color: #ffffff;
   letter-spacing: 0.04em;
 }
 
@@ -181,9 +182,9 @@ input, select {
 
 .card {
   width: min(420px, 92vw);
-  background: #ffffff;
-  color: #000000;
-  border: 3px solid #000000;
+  background: #000000;
+  color: #ffffff;
+  border: 3px solid #ffffff;
   padding: 24px;
   text-align: center;
   font-family: "Silkscreen", "Courier New", monospace;
@@ -192,9 +193,9 @@ input, select {
 .btn-secondary {
   margin-top: 12px;
   padding: 10px 14px;
-  border: 2px solid #000000;
-  background: #ffffff;
-  color: #000000;
+  border: 2px solid #ffffff;
+  background: #000000;
+  color: #ffffff;
   font-family: "Silkscreen", "Courier New", monospace;
   font-size: 13px;
   font-weight: 700;
@@ -202,8 +203,8 @@ input, select {
 }
 
 .btn-secondary:hover {
-  background: #000000;
-  color: #ffffff;
+  background: #ffffff;
+  color: #000000;
 }
 
 .finish-actions {
@@ -212,32 +213,33 @@ input, select {
   justify-content: center;
 }
 
-/* HUD */
+/* HUD (1-Bit Monochrome Pixel Style) */
 #hud {
   position: fixed;
   inset: 0;
   pointer-events: none;
   z-index: 10;
+  font-family: "Silkscreen", "Courier New", monospace;
 }
 
 .hud-top-left {
   position: absolute;
   top: 16px;
   left: 16px;
-  max-width: calc(100vw - 256px);
+  max-width: calc(100vw - 260px);
   display: flex;
-  gap: 10px;
+  gap: 8px;
   flex-wrap: wrap;
 }
 
 .hud-pill {
-  background: rgba(15, 28, 54, 0.82);
-  border: 1px solid rgba(255, 255, 255, 0.15);
-  backdrop-filter: blur(4px);
-  padding: 8px 14px;
-  border-radius: 999px;
-  font-size: 14px;
-  color: #cbd5e1;
+  background: #000000;
+  border: 2px solid #ffffff;
+  padding: 6px 10px;
+  font-size: 12px;
+  color: #ffffff;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
 }
 
 .hud-pill strong {
@@ -248,23 +250,46 @@ input, select {
   position: absolute;
   top: 16px;
   right: 16px;
-  width: 220px;
+  width: 224px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
 }
 
-.leaderboard {
-  background: rgba(15, 28, 54, 0.82);
-  border: 1px solid rgba(255, 255, 255, 0.15);
-  backdrop-filter: blur(4px);
-  border-radius: 14px;
-  padding: 12px;
-}
-
-.leaderboard-title {
+.hud-restart-btn {
+  pointer-events: auto;
+  width: 100%;
+  padding: 8px 10px;
+  background: #000000;
+  color: #ffffff;
+  border: 2px solid #ffffff;
+  font-family: "Silkscreen", "Courier New", monospace;
   font-size: 12px;
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.06em;
-  color: #94a3b8;
+  cursor: pointer;
+}
+
+.hud-restart-btn:hover {
+  background: #ffffff;
+  color: #000000;
+}
+
+.leaderboard {
+  background: #000000;
+  border: 2px solid #ffffff;
+  padding: 10px;
+}
+
+.leaderboard-title {
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: #ffffff;
+  border-bottom: 2px solid #ffffff;
+  padding-bottom: 6px;
   margin-bottom: 8px;
 }
 
@@ -273,7 +298,8 @@ input, select {
   display: flex;
   flex-direction: column;
   gap: 6px;
-  font-size: 13px;
+  font-size: 12px;
+  text-transform: uppercase;
 }
 
 #leaderboard-list li {
@@ -281,31 +307,31 @@ input, select {
   align-items: center;
   justify-content: space-between;
   gap: 8px;
+  color: #ffffff;
 }
 
 .player-dot {
   display: inline-block;
   width: 10px;
   height: 10px;
-  border-radius: 50%;
+  border: 1px solid #ffffff;
   margin-right: 6px;
 }
 
 .chaos-banner {
   position: absolute;
-  top: 64px;
+  top: 68px;
   left: 50%;
   transform: translateX(-50%);
-  background: rgba(185, 28, 28, 0.92);
-  border: 2px solid #fde047;
-  padding: 8px 16px;
-  border-radius: 999px;
-  font-size: 13px;
-  font-weight: 800;
-  color: #fef08a;
-  letter-spacing: 0.04em;
+  background: #ffffff;
+  border: 2px solid #000000;
+  outline: 2px solid #ffffff;
+  padding: 6px 14px;
+  font-size: 12px;
+  font-weight: 700;
+  color: #000000;
+  letter-spacing: 0.05em;
   text-transform: uppercase;
-  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.45);
 }
 
 .toast {
@@ -313,13 +339,15 @@ input, select {
   bottom: 28px;
   left: 50%;
   transform: translateX(-50%);
-  background: rgba(15, 28, 54, 0.9);
-  border: 1px solid rgba(255, 255, 255, 0.2);
-  padding: 10px 18px;
-  border-radius: 999px;
-  font-size: 14px;
-  font-weight: 600;
-  color: #fef08a;
+  background: #ffffff;
+  border: 2px solid #000000;
+  outline: 2px solid #ffffff;
+  padding: 8px 14px;
+  font-size: 12px;
+  font-weight: 700;
+  color: #000000;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
 }
 
 .finish-card {
@@ -327,13 +355,15 @@ input, select {
 }
 
 .finish-card h2 {
-  font-size: 26px;
+  font-size: 20px;
   margin-bottom: 10px;
-  color: #fde047;
+  color: #ffffff;
+  text-transform: uppercase;
 }
 
 .finish-card p {
-  color: #e2e8f0;
+  font-size: 12px;
+  color: #ffffff;
   margin-bottom: 16px;
-  line-height: 1.5;
+  line-height: 1.6;
 }

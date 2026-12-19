@@ -911,6 +911,12 @@ document.getElementById("btn-restart").addEventListener("click", () => {
   }
 });
 
+document.getElementById("btn-hud-restart").addEventListener("click", () => {
+  if (ws && ws.readyState === WebSocket.OPEN) {
+    ws.send(JSON.stringify({ type: "restart", level: currentLevel }));
+  }
+});
+
 // Send local state at 20 Hz
 setInterval(() => {
   if (!joined || !ws || ws.readyState !== WebSocket.OPEN) return;
