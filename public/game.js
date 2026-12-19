@@ -30,7 +30,12 @@ class SoundFX {
     osc.start(now);
     osc.stop(now + dur);
   }
-  jump() { this.tone(260, 0.16, "triangle", 0.14, 520); }
+  jump(squeaky = false) {
+    if (squeaky) this.tone(520, 0.14, "triangle", 0.14, 980);
+    else this.tone(260, 0.16, "triangle", 0.14, 520);
+  }
+  yeet() { this.tone(340, 0.1, "sine", 0.12, 160); }
+  curse() { this.tone(140, 0.3, "sawtooth", 0.12, 310); }
   bounce() { this.tone(220, 0.28, "sine", 0.18, 780); }
   present() {
     this.tone(587.33, 0.1, "triangle", 0.14);
@@ -425,19 +430,27 @@ function addCheckpoint(id, x, y, z) {
 }
 
 function addPresent(id, x, y, z, color = 0xef4444) {
+  const cursed = id % 3 === 2;
   const g = new THREE.Group();
   const box = new THREE.Mesh(
     new THREE.BoxGeometry(0.75, 0.75, 0.75),
-    new THREE.MeshStandardMaterial({ color, roughness: 0.4 })
+    new THREE.MeshStandardMaterial({
+      color: cursed ? 0x9333ea : color,
+      emissive: cursed ? 0x4c1d95 : 0x000000,
+      roughness: 0.4,
+    })
   );
   box.castShadow = true;
-  const ribbonMat = new THREE.MeshStandardMaterial({ color: 0xfef08a, emissive: 0x713f12 });
+  const ribbonMat = new THREE.MeshStandardMaterial({
+    color: cursed ? 0x4ade80 : 0xfef08a,
+    emissive: cursed ? 0x166534 : 0x713f12,
+  });
   const r1 = new THREE.Mesh(new THREE.BoxGeometry(0.8, 0.78, 0.16), ribbonMat);
   const r2 = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.78, 0.8), ribbonMat);
   g.add(box, r1, r2);
   g.position.set(x, y, z);
   levelGroup.add(g);
-  presents.push({ id, mesh: g, baseY: y, x, z, collected: false });
+  presents.push({ id, mesh: g, baseY: y, x, z, collected: false, cursed });
 }
 
 function addSleigh(x, y, z) {
@@ -661,7 +674,33 @@ const localPlayer = {
   finished: false,
   anim: "idle",
   mesh: null,
+  curse: null,
+  curseTimer: 0,
+  yeetCooldown: 0,
+  spinTimer: 0,
 };
+
+const snowballs = [];
+const snowballGeo = new THREE.SphereGeometry(0.32, 10, 10);
+const snowballMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.4 });
+let activeChaos = null;
+let chaosTimer = 0;
+
+const FUNNY_FALLS = [
+  "forgot how gravity works!",
+  "achieved low-earth orbit!",
+  "slipped on a rogue candy cane!",
+  "tried to hug the void!",
+  "entered the shadow realm!",
+];
+
+function spawnSnowball(x, y, z, vx, vy, vz, ownerId) {
+  const mesh = new THREE.Mesh(snowballGeo, snowballMat);
+  mesh.position.set(x, y, z);
+  mesh.castShadow = true;
+  scene.add(mesh);
+  snowballs.push({ mesh, x, y, z, vx, vy, vz, ownerId, life: 3.0 });
+}
 
 // ---------------------------------------------------------------------------
 // Multiplayer State & WebSocket
@@ -684,6 +723,7 @@ const hudPresents = document.getElementById("hud-presents");
 const hudTimer = document.getElementById("hud-timer");
 const leaderboardList = document.getElementById("leaderboard-list");
 const toastEl = document.getElementById("toast");
+const chaosBanner = document.getElementById("chaos-banner");
 const finishBanner = document.getElementById("finish-banner");
 const finishSummary = document.getElementById("finish-summary");
 
@@ -822,6 +862,16 @@ function connectAndJoin(name, room, character, level) {
       }
     } else if (msg.type === "player_finished") {
       showToast(`🏁 ${msg.name} finished in ${msg.finishTime}s (${msg.presents} presents)!`);
+    } else if (msg.type === "snowball") {
+      spawnSnowball(msg.x, msg.y, msg.z, msg.vx, msg.vy, msg.vz, msg.ownerId);
+    } else if (msg.type === "room_toast") {
+      showToast(msg.text);
+    } else if (msg.type === "chaos_event") {
+      activeChaos = msg.event;
+      chaosTimer = msg.duration || 8.0;
+      chaosBanner.textContent = `CHAOS: ${msg.label}`;
+      chaosBanner.classList.remove("hidden");
+      sfx.curse();
     } else if (msg.type === "race_restart") {
       serverTimeOffset = msg.serverTime - performance.now() / 1000;
       raceStartTime = msg.raceStartTime;
@@ -947,6 +997,36 @@ function updateLocalPlayer(dt, t) {
     return;
   }
 
+  // Timers for curses, chaos, and snowball cooldown
+  if (localPlayer.curseTimer > 0) {
+    localPlayer.curseTimer = Math.max(0, localPlayer.curseTimer - dt);
+    if (localPlayer.curseTimer === 0) localPlayer.curse = null;
+  }
+  if (localPlayer.yeetCooldown > 0) {
+    localPlayer.yeetCooldown = Math.max(0, localPlayer.yeetCooldown - dt);
+  }
+  if (localPlayer.spinTimer > 0) {
+    localPlayer.spinTimer = Math.max(0, localPlayer.spinTimer - dt);
+  }
+
+  // Throw snowball with F
+  if (keys["KeyF"] && localPlayer.yeetCooldown <= 0) {
+    localPlayer.yeetCooldown = 1.2;
+    const dirX = Math.sin(localPlayer.ry);
+    const dirZ = Math.cos(localPlayer.ry);
+    const sx = localPlayer.x + dirX * 0.9;
+    const sy = localPlayer.y + 1.2;
+    const sz = localPlayer.z + dirZ * 0.9;
+    const svx = dirX * 22 + localPlayer.vx * 0.3;
+    const svy = 4.5;
+    const svz = dirZ * 22 + localPlayer.vz * 0.3;
+    spawnSnowball(sx, sy, sz, svx, svy, svz, localPlayer.id);
+    sfx.yeet();
+    if (ws && ws.readyState === WebSocket.OPEN) {
+      ws.send(JSON.stringify({ type: "snowball", x: sx, y: sy, z: sz, vx: svx, vy: svy, vz: svz }));
+    }
+  }
+
   // Carry player with moving platform
   if (localPlayer.grounded && localPlayer.standingPlat) {
     const sp = localPlayer.standingPlat;
@@ -963,6 +1043,11 @@ function updateLocalPlayer(dt, t) {
   if (keys["KeyA"] || keys["ArrowLeft"]) inX -= 1;
   if (keys["KeyD"] || keys["ArrowRight"]) inX += 1;
 
+  if (localPlayer.curse === "invert") {
+    inX = -inX;
+    inZ = -inZ;
+  }
+
   const mag = Math.hypot(inX, inZ);
   if (mag > 0) {
     inX /= mag;
@@ -974,9 +1059,10 @@ function updateLocalPlayer(dt, t) {
   const moveX = inX * cosY + inZ * sinY;
   const moveZ = -inX * sinY + inZ * cosY;
 
-  const maxSpeed = 9.5;
-  const accel = localPlayer.grounded ? (localPlayer.onIce ? 8 : 48) : 24;
-  const friction = localPlayer.grounded ? (localPlayer.onIce ? 1.5 : 14) : 2;
+  const isButter = localPlayer.onIce || localPlayer.curse === "butter";
+  const maxSpeed = activeChaos === "turbo" ? 15.0 : 9.5;
+  const accel = localPlayer.grounded ? (isButter ? 8 : 48) : 24;
+  const friction = localPlayer.grounded ? (isButter ? 1.4 : 14) : 2;
 
   if (mag > 0) {
     localPlayer.vx += moveX * accel * dt;
@@ -991,6 +1077,11 @@ function updateLocalPlayer(dt, t) {
     const damp = Math.max(0, 1 - friction * dt);
     localPlayer.vx *= damp;
     localPlayer.vz *= damp;
+  }
+
+  // Wind chaos event
+  if (activeChaos === "wind") {
+    localPlayer.vx += Math.sin(t * 1.5) * 9.5 * dt;
   }
 
   // Jump buffering & coyote time
@@ -1011,11 +1102,12 @@ function updateLocalPlayer(dt, t) {
     localPlayer.grounded = false;
     localPlayer.coyoteTimer = 0;
     localPlayer.jumpBuffer = 0;
-    sfx.jump();
+    sfx.jump(activeChaos === "tiny");
   }
 
-  // Gravity
-  localPlayer.vy -= 28 * dt;
+  // Gravity (moon curse = low gravity)
+  const grav = localPlayer.curse === "moon" ? 11.5 : 28;
+  localPlayer.vy -= grav * dt;
 
   // Integrate
   const prevY = localPlayer.y;
@@ -1036,10 +1128,16 @@ function updateLocalPlayer(dt, t) {
     if (Math.abs(localPlayer.x - p.x) <= halfW && Math.abs(localPlayer.z - p.z) <= halfD) {
       if (localPlayer.vy <= 0 && prevY >= topY - 0.35 && localPlayer.y <= topY + 0.08) {
         localPlayer.y = topY;
-        localPlayer.vy = 0;
-        localPlayer.grounded = true;
-        localPlayer.onIce = p.type === "ice";
-        localPlayer.standingPlat = p;
+        if (activeChaos === "eggnog") {
+          localPlayer.vy = 13.5;
+          localPlayer.grounded = false;
+          sfx.bounce();
+        } else {
+          localPlayer.vy = 0;
+          localPlayer.grounded = true;
+          localPlayer.onIce = p.type === "ice";
+          localPlayer.standingPlat = p;
+        }
         break;
       }
     }
@@ -1059,6 +1157,9 @@ function updateLocalPlayer(dt, t) {
     if (Math.hypot(localPlayer.x - s.x, localPlayer.z - s.z) < 0.95 && Math.abs(localPlayer.y - s.y) < 1.6) {
       sfx.bonk();
       showToast("Bonked by a Snowman!");
+      if (ws && ws.readyState === WebSocket.OPEN) {
+        ws.send(JSON.stringify({ type: "bonk_toast", text: "got bodied by a Snowman!" }));
+      }
       respawnAtCheckpoint();
       return;
     }
@@ -1075,14 +1176,28 @@ function updateLocalPlayer(dt, t) {
     }
   }
 
-  // Presents
+  // Presents (with Cursed Mystery Presents!)
   for (const pr of presents) {
     if (!pr.collected && Math.hypot(localPlayer.x - pr.x, localPlayer.z - pr.z) < 1.25 && Math.abs(localPlayer.y - pr.baseY) < 1.5) {
       pr.collected = true;
       pr.mesh.visible = false;
       localPlayer.presents += 1;
       hudPresents.textContent = `${localPlayer.presents} / ${presents.length}`;
-      sfx.present();
+      if (pr.cursed) {
+        const curses = [
+          { id: "moon", msg: "CURSED PRESENT: MOON GRAVITY! 🌕" },
+          { id: "giant", msg: "CURSED PRESENT: GIANT MODE! 🦖" },
+          { id: "invert", msg: "CURSED PRESENT: INVERTED CONTROLS! 🙃" },
+          { id: "butter", msg: "CURSED PRESENT: BUTTER BOOTS! 🧈" },
+        ];
+        const c = curses[Math.floor(Math.random() * curses.length)];
+        localPlayer.curse = c.id;
+        localPlayer.curseTimer = 7.0;
+        sfx.curse();
+        showToast(c.msg);
+      } else {
+        sfx.present();
+      }
     }
   }
 
@@ -1105,14 +1220,21 @@ function updateLocalPlayer(dt, t) {
   // Fall out of sky
   if (localPlayer.y < -12) {
     sfx.bonk();
+    const quip = FUNNY_FALLS[Math.floor(Math.random() * FUNNY_FALLS.length)];
+    showToast(`${localPlayer.name} ${quip}`);
+    if (ws && ws.readyState === WebSocket.OPEN) {
+      ws.send(JSON.stringify({ type: "bonk_toast", text: quip }));
+    }
     respawnAtCheckpoint();
   }
 
-  // Animation state
+  // Animation state & scale/spin
   const horizSpeed = Math.hypot(localPlayer.vx, localPlayer.vz);
   localPlayer.anim = !localPlayer.grounded ? "jump" : horizSpeed > 0.6 ? "run" : "idle";
   localPlayer.mesh.position.set(localPlayer.x, localPlayer.y, localPlayer.z);
-  localPlayer.mesh.rotation.y = localPlayer.ry;
+  localPlayer.mesh.rotation.y = localPlayer.spinTimer > 0 ? localPlayer.ry + localPlayer.spinTimer * 18 : localPlayer.ry;
+  const targetScale = activeChaos === "tiny" ? 0.45 : localPlayer.curse === "giant" ? 1.8 : 1.0;
+  localPlayer.mesh.scale.setScalar(targetScale);
   animateSanta(localPlayer.mesh, localPlayer.anim, t);
 
   // Timer HUD
@@ -1152,6 +1274,47 @@ function loop(now) {
 
   updateWorldObjects(t);
   updateLocalPlayer(dt, t);
+
+  // Chaos event countdown
+  if (chaosTimer > 0) {
+    chaosTimer = Math.max(0, chaosTimer - dt);
+    if (chaosTimer === 0) {
+      activeChaos = null;
+      chaosBanner.classList.add("hidden");
+    }
+  }
+
+  // Update snowballs & check hits on local player
+  for (let i = snowballs.length - 1; i >= 0; i--) {
+    const sb = snowballs[i];
+    sb.life -= dt;
+    sb.vy -= 14 * dt;
+    sb.x += sb.vx * dt;
+    sb.y += sb.vy * dt;
+    sb.z += sb.vz * dt;
+    sb.mesh.position.set(sb.x, sb.y, sb.z);
+
+    if (
+      joined &&
+      sb.ownerId !== localPlayer.id &&
+      Math.hypot(sb.x - localPlayer.x, sb.z - localPlayer.z) < 0.9 &&
+      Math.abs(sb.y - (localPlayer.y + 1.0)) < 1.2
+    ) {
+      localPlayer.vx += sb.vx * 0.65;
+      localPlayer.vy = 8.5;
+      localPlayer.vz += sb.vz * 0.65;
+      localPlayer.grounded = false;
+      localPlayer.spinTimer = 0.7;
+      sfx.bonk();
+      showToast("SNOWBALLED! 💥");
+      sb.life = 0;
+    }
+
+    if (sb.life <= 0) {
+      scene.remove(sb.mesh);
+      snowballs.splice(i, 1);
+    }
+  }
 
   // Interpolate remote Santas
   for (const entry of remotePlayers.values()) {

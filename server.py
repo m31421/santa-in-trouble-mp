@@ -10,6 +10,7 @@ import hashlib
 import json
 import mimetypes
 import os
+import random
 import secrets
 import struct
 import time
@@ -39,6 +40,14 @@ def server_time() -> float:
     return round(time.monotonic() - START_TIME, 4)
 
 
+CHAOS_EVENTS = [
+    {"id": "wind", "label": "GALE FORCE BLIZZARD! (Sideways Wind)"},
+    {"id": "eggnog", "label": "FLOOR IS EGGNOG! (Everything Bounces)"},
+    {"id": "tiny", "label": "TINY MODE! (45% Size + Squeaky Jumps)"},
+    {"id": "turbo", "label": "SUGAR RUSH! (1.6x Turbo Speed)"},
+]
+
+
 class Room:
     def __init__(self, code: str):
         self.code = code
@@ -47,6 +56,7 @@ class Room:
         self.race_start_time: float = server_time()
         self.level: int = 1
         self.color_index = 0
+        self.last_chaos_time: float = server_time()
 
     def next_color(self) -> str:
         color = SANTA_COLORS[self.color_index % len(SANTA_COLORS)]
@@ -249,6 +259,32 @@ async def handle_ws(reader: asyncio.StreamReader, writer: asyncio.StreamWriter, 
                     p["presents"] = int(msg.get("presents", p["presents"]))
                     p["checkpoint"] = int(msg.get("checkpoint", p["checkpoint"]))
 
+            elif mtype == "snowball" and client.room:
+                await broadcast_room(
+                    client.room,
+                    {
+                        "type": "snowball",
+                        "ownerId": client.player_id,
+                        "x": float(msg.get("x", 0)),
+                        "y": float(msg.get("y", 0)),
+                        "z": float(msg.get("z", 0)),
+                        "vx": float(msg.get("vx", 0)),
+                        "vy": float(msg.get("vy", 0)),
+                        "vz": float(msg.get("vz", 0)),
+                    },
+                    exclude_id=client.player_id,
+                )
+
+            elif mtype == "bonk_toast" and client.room:
+                p = client.room.players.get(client.player_id)
+                if p:
+                    text = str(msg.get("text", "forgot how gravity works"))[:64]
+                    await broadcast_room(
+                        client.room,
+                        {"type": "room_toast", "text": f"{p['name']} {text}"},
+                        exclude_id=client.player_id,
+                    )
+
             elif mtype == "finish" and client.room:
                 p = client.room.players.get(client.player_id)
                 if p and p["finishTime"] is None:
@@ -378,6 +414,18 @@ async def snapshot_loop() -> None:
                         "players": list(room.players.values()),
                     },
                 )
+                if t - room.last_chaos_time >= 20.0:
+                    room.last_chaos_time = t
+                    ev = random.choice(CHAOS_EVENTS)
+                    await broadcast_room(
+                        room,
+                        {
+                            "type": "chaos_event",
+                            "event": ev["id"],
+                            "label": ev["label"],
+                            "duration": 8.0,
+                        },
+                    )
 
 
 async def main() -> None:

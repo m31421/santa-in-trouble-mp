@@ -4,6 +4,9 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Santa Claus in Trouble — Online Multiplayer</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Silkscreen:wght@400;700&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="/style.css" />
   <script type="importmap">
     {
@@ -16,46 +19,63 @@
 <body>
   <canvas id="game-canvas"></canvas>
 
-  <!-- Join Overlay -->
+  <!-- Join Overlay (1-Bit Monochrome Menu Style) -->
   <div id="join-overlay" class="overlay">
-    <div class="card">
-      <div class="badge">ONLINE MULTIPLAYER PROTOTYPE</div>
-      <h1>Santa Claus in Trouble</h1>
-      <p class="subtitle">Race across floating winter obstacle courses, collect lost presents, dodge snowmen, and reach the sleigh first!</p>
+    <div class="mono-menu">
+      <div class="mono-header">-------- MENU --------</div>
+      <div class="mono-subtitle">SANTA CLAUS IN TROUBLE</div>
 
       <form id="join-form">
-        <label>
-          <span>Your Name</span>
-          <input id="player-name" type="text" maxlength="16" placeholder="Santa" value="Santa" required />
-        </label>
-        <div class="form-row">
-          <label>
-            <span>Room Code</span>
-            <input id="room-code" type="text" maxlength="8" placeholder="XMAS" value="XMAS" required />
-          </label>
-          <label>
-            <span>Starting Level</span>
-            <select id="level-select">
-              <option value="1">1: Snowy Skyway</option>
-              <option value="2">2: Frozen Gauntlet</option>
-              <option value="3">3: Candy Cane Summit</option>
-            </select>
-          </label>
+        <div class="mono-row active-row">
+          <span class="mono-label">NAME &bull;</span>
+          <input id="player-name" type="text" maxlength="16" placeholder="SANTA" value="Santa" required />
         </div>
-        <label>
-          <span>Choose Character</span>
-          <div class="char-grid" id="char-grid">
-            <button type="button" class="char-btn active" data-char="santa">🎅 Santa</button>
-            <button type="button" class="char-btn" data-char="elf">🧝 Elf</button>
-            <button type="button" class="char-btn" data-char="snowman">⛄ Snowman</button>
-            <button type="button" class="char-btn" data-char="reindeer">🦌 Reindeer</button>
-          </div>
-        </label>
-        <button type="submit" class="btn-primary">Join Race</button>
+
+        <div class="mono-row">
+          <span class="mono-label">ROOM &bull;</span>
+          <input id="room-code" type="text" maxlength="8" placeholder="XMAS" value="XMAS" required />
+        </div>
+
+        <div class="mono-row">
+          <span class="mono-label">LEVEL &bull;</span>
+          <select id="level-select">
+            <option value="1">01 SNOWY SKYWAY</option>
+            <option value="2">02 FROZEN GAUNTLET</option>
+            <option value="3">03 CANDY CANE SUMMIT</option>
+          </select>
+        </div>
+
+        <div class="mono-section-label">CHARACTER :</div>
+        <div class="char-grid" id="char-grid">
+          <button type="button" class="char-btn active" data-char="santa">SANTA</button>
+          <button type="button" class="char-btn" data-char="elf">ELF</button>
+          <button type="button" class="char-btn" data-char="snowman">SNOWMAN</button>
+          <button type="button" class="char-btn" data-char="reindeer">REINDEER</button>
+        </div>
+
+        <button type="submit" class="btn-primary">START GAME</button>
       </form>
 
-      <div class="controls-hint">
-        <strong>Controls:</strong> <code>WASD</code> / Arrows to move &bull; <code>Space</code> Jump &bull; <code>Q / E</code> or Mouse Drag to rotate camera &bull; <code>R</code> Respawn
+      <div class="mono-hints">
+        <div>WASD / ARROWS &#9660; MOVE</div>
+        <div>SPACE : JUMP &nbsp; F : YEET &nbsp; R : RESPAWN</div>
+      </div>
+
+      <div class="mono-icons" aria-hidden="true">
+        <!-- Pixel Document Icon -->
+        <svg width="46" height="54" viewBox="0 0 23 27" shape-rendering="crispEdges">
+          <rect x="0" y="0" width="23" height="27" fill="none" stroke="#000" stroke-width="2"/>
+          <rect x="5" y="6" width="13" height="2" fill="#000"/>
+          <rect x="5" y="12" width="7" height="2" fill="#000"/>
+          <rect x="5" y="18" width="10" height="2" fill="#000"/>
+        </svg>
+        <!-- Pixel Floppy Disk Icon -->
+        <svg width="44" height="44" viewBox="0 0 22 22" shape-rendering="crispEdges">
+          <path d="M1 1 H17 L21 5 V21 H1 Z" fill="none" stroke="#000" stroke-width="2"/>
+          <rect x="5" y="1" width="10" height="7" fill="none" stroke="#000" stroke-width="2"/>
+          <rect x="11" y="2" width="2" height="5" fill="#000"/>
+          <rect x="5" y="13" width="12" height="8" fill="none" stroke="#000" stroke-width="2"/>
+        </svg>
       </div>
     </div>
   </div>
@@ -76,6 +96,7 @@
       </div>
     </div>
 
+    <div id="chaos-banner" class="chaos-banner hidden"></div>
     <div id="toast" class="toast hidden"></div>
 
     <div id="finish-banner" class="overlay hidden">
