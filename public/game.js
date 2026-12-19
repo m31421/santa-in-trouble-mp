@@ -47,6 +47,7 @@ class SoundFX {
     setTimeout(() => this.tone(783.99, 0.2, "sine", 0.14), 160);
   }
   bonk() { this.tone(180, 0.25, "sawtooth", 0.14, 70); }
+  sizzle() { this.tone(420, 0.35, "sawtooth", 0.12, 95); }
   win() {
     [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => {
       setTimeout(() => this.tone(f, 0.22, "triangle", 0.16), i * 110);
@@ -112,6 +113,10 @@ scene.add(snowPoints);
 // ---------------------------------------------------------------------------
 // Santa Character Builder
 // ---------------------------------------------------------------------------
+const texLoader = new THREE.TextureLoader();
+const robSantaTex = texLoader.load("/rob_santa.png");
+robSantaTex.colorSpace = THREE.SRGBColorSpace;
+
 function makeNameSprite(text) {
   const c = document.createElement("canvas");
   c.width = 256;
@@ -254,6 +259,38 @@ function createCharacterMesh(character, colorHex, name) {
     rightArm.position.set(0.42, 0.94, 0);
     rightArm.rotation.z = -0.2;
     root.add(leftLeg, rightLeg, leftArm, rightArm);
+  } else if (character === "rob_santa") {
+    // Rob Santa: Santa suit body + Rob Santa photo cutout head!
+    const torso = new THREE.Mesh(new THREE.CylinderGeometry(0.36, 0.44, 0.8, 12), accentMat);
+    torso.position.y = 0.85;
+    torso.castShadow = true;
+    const belt = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.43, 0.12, 12), bootMat);
+    belt.position.y = 0.68;
+    const buckle = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.14, 0.08), goldMat);
+    buckle.position.set(0, 0.68, 0.41);
+    const trim = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.46, 0.12, 12), whiteMat);
+    trim.position.y = 0.48;
+    root.add(torso, belt, buckle, trim);
+
+    const faceMat = new THREE.SpriteMaterial({ map: robSantaTex, transparent: true });
+    const faceSprite = new THREE.Sprite(faceMat);
+    faceSprite.scale.set(1.05, 1.05, 1);
+    faceSprite.position.y = 1.66;
+    root.add(faceSprite);
+
+    leftLeg = new THREE.Mesh(legGeo, bootMat);
+    leftLeg.position.set(-0.16, 0.23, 0);
+    leftLeg.castShadow = true;
+    rightLeg = new THREE.Mesh(legGeo, bootMat);
+    rightLeg.position.set(0.16, 0.23, 0);
+    rightLeg.castShadow = true;
+    leftArm = new THREE.Mesh(armGeo, accentMat);
+    leftArm.position.set(-0.46, 0.95, 0);
+    leftArm.rotation.z = 0.2;
+    rightArm = new THREE.Mesh(armGeo, accentMat);
+    rightArm.position.set(0.46, 0.95, 0);
+    rightArm.rotation.z = -0.2;
+    root.add(leftLeg, rightLeg, leftArm, rightArm);
   } else {
     // Classic Santa
     const torso = new THREE.Mesh(new THREE.CylinderGeometry(0.36, 0.44, 0.8, 12), accentMat);
@@ -312,6 +349,7 @@ scene.add(levelGroup);
 
 const platforms = [];
 const bouncePads = [];
+const firePits = [];
 const snowmen = [];
 const checkpoints = [];
 const presents = [];
@@ -381,6 +419,31 @@ function addBouncePad(x, y, z) {
   pad.receiveShadow = true;
   levelGroup.add(pad);
   bouncePads.push({ x, y: y + 0.13, z, r: 1.25, mesh: pad });
+}
+
+function addFirePit(x, y, z, r = 1.45) {
+  const g = new THREE.Group();
+  const embers = new THREE.Mesh(
+    new THREE.CylinderGeometry(r, r * 1.1, 0.18, 16),
+    new THREE.MeshStandardMaterial({ color: 0xdc2626, emissive: 0x991b1b, roughness: 0.5 })
+  );
+  const flameMat = new THREE.MeshStandardMaterial({ color: 0xf97316, emissive: 0xea580c, transparent: true, opacity: 0.9 });
+  const tipMat = new THREE.MeshStandardMaterial({ color: 0xfacc15, emissive: 0xca8a04 });
+  const flames = [];
+  for (let i = 0; i < 4; i++) {
+    const angle = (i / 4) * Math.PI * 2;
+    const f = new THREE.Mesh(new THREE.ConeGeometry(0.32, 1.05, 7), i % 2 === 0 ? flameMat : tipMat);
+    f.position.set(Math.cos(angle) * (r * 0.4), 0.55, Math.sin(angle) * (r * 0.4));
+    g.add(f);
+    flames.push(f);
+  }
+  const centerFlame = new THREE.Mesh(new THREE.ConeGeometry(0.45, 1.35, 8), tipMat);
+  centerFlame.position.y = 0.7;
+  g.add(embers, centerFlame);
+  flames.push(centerFlame);
+  g.position.set(x, y + 0.08, z);
+  levelGroup.add(g);
+  firePits.push({ x, y: y + 0.08, z, r, flames });
 }
 
 function addSnowman(x, y, z, axis = "x", amp = 2.5, speed = 1.6, phase = 0) {
@@ -479,6 +542,7 @@ function loadLevel(lvl) {
   }
   platforms.length = 0;
   bouncePads.length = 0;
+  firePits.length = 0;
   snowmen.length = 0;
   checkpoints.length = 0;
   presents.length = 0;
@@ -501,6 +565,7 @@ function loadLevel(lvl) {
     addPlatform(0, 2.0, -44, 8, 1, 10);
     addCheckpoint(1, -2.5, 2.5, -41);
     addSnowman(0, 2.5, -44, "x", 3.0, 2.4, 0);
+    addFirePit(-2.2, 2.5, -46.0, 1.3);
     addBouncePad(0, 2.5, -47.2);
     addPresent(4, 2.5, 3.5, -44, 0xf97316);
 
@@ -549,6 +614,7 @@ function loadLevel(lvl) {
 
     addPlatform(0, 15.0, -50, 7, 1, 8);
     addCheckpoint(1, -2.2, 15.5, -48);
+    addFirePit(2.0, 15.5, -50, 1.3);
     addSnowman(0, 15.5, -51, "x", 2.6, 2.5, 0);
     addPresent(5, 0, 16.8, -52, 0xec4899);
 
@@ -591,6 +657,7 @@ function loadLevel(lvl) {
 
     addPlatform(0, 2.0, -42, 7, 1, 6);
     addCheckpoint(1, -2.2, 2.5, -42);
+    addFirePit(2.0, 2.5, -41.5, 1.25);
     addBouncePad(0, 2.5, -43.5);
 
     addPlatform(0, 5.5, -52, 4.5, 0.8, 4.5, { type: "moving", moveAxis: "x", moveAmp: 3.8, moveSpeed: 1.3, movePhase: 0 });
@@ -678,6 +745,7 @@ const localPlayer = {
   curseTimer: 0,
   yeetCooldown: 0,
   spinTimer: 0,
+  meltTimer: 0,
 };
 
 const snowballs = [];
@@ -991,6 +1059,14 @@ function updateWorldObjects(t) {
       pr.mesh.position.y = pr.baseY + Math.sin(t * 3 + pr.id) * 0.22;
     }
   }
+
+  // Flickering fire pits
+  for (const fp of firePits) {
+    fp.flames.forEach((f, idx) => {
+      const s = 0.8 + Math.sin(t * 14 + idx * 1.7) * 0.28;
+      f.scale.set(1, s, 1);
+    });
+  }
 }
 
 function updateLocalPlayer(dt, t) {
@@ -999,7 +1075,20 @@ function updateLocalPlayer(dt, t) {
   if (keys["KeyQ"]) camYaw += 2.0 * dt;
   if (keys["KeyE"]) camYaw -= 2.0 * dt;
   if (keys["KeyR"]) {
+    localPlayer.meltTimer = 0;
     respawnAtCheckpoint();
+    return;
+  }
+
+  // Snowman melting animation & respawn
+  if (localPlayer.meltTimer > 0) {
+    localPlayer.meltTimer -= dt;
+    const p = Math.max(0.08, localPlayer.meltTimer / 0.85);
+    localPlayer.mesh.scale.set(1.6 - p * 0.6, p, 1.6 - p * 0.6);
+    if (localPlayer.meltTimer <= 0) {
+      localPlayer.mesh.scale.setScalar(1.0);
+      respawnAtCheckpoint();
+    }
     return;
   }
 
@@ -1155,6 +1244,28 @@ function updateLocalPlayer(dt, t) {
       localPlayer.vy = 18.5;
       localPlayer.grounded = false;
       sfx.bounce();
+    }
+  }
+
+  // Fire pits (Snowman melts into a puddle; others get a hot-foot jump!)
+  for (const fp of firePits) {
+    if (Math.hypot(localPlayer.x - fp.x, localPlayer.z - fp.z) < fp.r && Math.abs(localPlayer.y - fp.y) < 1.1) {
+      if (localPlayer.character === "snowman") {
+        localPlayer.meltTimer = 0.85;
+        localPlayer.vx = 0;
+        localPlayer.vz = 0;
+        sfx.sizzle();
+        showToast("YOU MELTED INTO A PUDDLE! 🫠");
+        if (ws && ws.readyState === WebSocket.OPEN) {
+          ws.send(JSON.stringify({ type: "bonk_toast", text: "melted into a puddle!" }));
+        }
+        return;
+      } else {
+        localPlayer.vy = 11.5;
+        localPlayer.grounded = false;
+        sfx.sizzle();
+        showToast("HOT FOOT! 🔥");
+      }
     }
   }
 

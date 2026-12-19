@@ -146,6 +146,11 @@ input, select {
   color: #000000;
 }
 
+.char-btn-wide {
+  grid-column: span 2;
+  text-align: center;
+}
+
 .btn-primary {
   margin: 12px 8px 0;
   padding: 10px 14px;

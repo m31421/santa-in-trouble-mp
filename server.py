@@ -196,7 +196,7 @@ async def handle_ws(reader: asyncio.StreamReader, writer: asyncio.StreamWriter, 
                 name = str(msg.get("name", "Santa"))[:16].strip() or "Santa"
                 room_code = str(msg.get("room", "XMAS"))
                 character = str(msg.get("character", "santa")).lower()
-                if character not in ("santa", "elf", "snowman", "reindeer"):
+                if character not in ("santa", "elf", "snowman", "reindeer", "rob_santa"):
                     character = "santa"
                 room = get_room(room_code)
                 if "level" in msg and not room.players:
