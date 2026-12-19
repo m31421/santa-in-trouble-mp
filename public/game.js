@@ -129,83 +129,168 @@ function makeNameSprite(text) {
   return sprite;
 }
 
-function createSantaMesh(colorHex, name) {
+function createCharacterMesh(character, colorHex, name) {
   const root = new THREE.Group();
-  const suitMat = new THREE.MeshStandardMaterial({ color: colorHex, roughness: 0.55 });
+  const accentMat = new THREE.MeshStandardMaterial({ color: colorHex, roughness: 0.55 });
   const whiteMat = new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.7 });
   const skinMat = new THREE.MeshStandardMaterial({ color: 0xfcd5b5, roughness: 0.6 });
   const bootMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.5 });
   const goldMat = new THREE.MeshStandardMaterial({ color: 0xfacc15, metalness: 0.6, roughness: 0.3 });
 
-  // Torso
-  const torso = new THREE.Mesh(new THREE.CylinderGeometry(0.36, 0.44, 0.8, 12), suitMat);
-  torso.position.y = 0.85;
-  torso.castShadow = true;
-  root.add(torso);
-
-  // Belt
-  const belt = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.43, 0.12, 12), bootMat);
-  belt.position.y = 0.68;
-  root.add(belt);
-  const buckle = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.14, 0.08), goldMat);
-  buckle.position.set(0, 0.68, 0.41);
-  root.add(buckle);
-
-  // Fur trim
-  const trim = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.46, 0.12, 12), whiteMat);
-  trim.position.y = 0.48;
-  root.add(trim);
-
-  // Head
-  const head = new THREE.Mesh(new THREE.SphereGeometry(0.28, 14, 14), skinMat);
-  head.position.y = 1.48;
-  head.castShadow = true;
-  root.add(head);
-
-  // Beard
-  const beard = new THREE.Mesh(new THREE.ConeGeometry(0.24, 0.32, 10), whiteMat);
-  beard.rotation.x = Math.PI;
-  beard.position.set(0, 1.32, 0.12);
-  root.add(beard);
-
-  // Hat
-  const hatBrim = new THREE.Mesh(new THREE.TorusGeometry(0.27, 0.07, 8, 14), whiteMat);
-  hatBrim.rotation.x = Math.PI / 2;
-  hatBrim.position.y = 1.66;
-  root.add(hatBrim);
-
-  const hatCone = new THREE.Mesh(new THREE.ConeGeometry(0.25, 0.5, 12), suitMat);
-  hatCone.position.set(0, 1.88, -0.04);
-  hatCone.rotation.x = -0.2;
-  hatCone.castShadow = true;
-  root.add(hatCone);
-
-  const pom = new THREE.Mesh(new THREE.SphereGeometry(0.08, 8, 8), whiteMat);
-  pom.position.set(0, 2.12, -0.09);
-  root.add(pom);
-
-  // Limbs
   const legGeo = new THREE.CylinderGeometry(0.11, 0.12, 0.45, 8);
-  const leftLeg = new THREE.Mesh(legGeo, bootMat);
-  leftLeg.position.set(-0.16, 0.23, 0);
-  leftLeg.castShadow = true;
-  root.add(leftLeg);
-
-  const rightLeg = new THREE.Mesh(legGeo, bootMat);
-  rightLeg.position.set(0.16, 0.23, 0);
-  rightLeg.castShadow = true;
-  root.add(rightLeg);
-
   const armGeo = new THREE.CylinderGeometry(0.09, 0.09, 0.5, 8);
-  const leftArm = new THREE.Mesh(armGeo, suitMat);
-  leftArm.position.set(-0.46, 0.95, 0);
-  leftArm.rotation.z = 0.2;
-  root.add(leftArm);
 
-  const rightArm = new THREE.Mesh(armGeo, suitMat);
-  rightArm.position.set(0.46, 0.95, 0);
-  rightArm.rotation.z = -0.2;
-  root.add(rightArm);
+  let leftLeg, rightLeg, leftArm, rightArm;
+
+  if (character === "snowman") {
+    const body1 = new THREE.Mesh(new THREE.SphereGeometry(0.45, 14, 14), whiteMat);
+    body1.position.y = 0.55;
+    body1.castShadow = true;
+    const body2 = new THREE.Mesh(new THREE.SphereGeometry(0.35, 14, 14), whiteMat);
+    body2.position.y = 1.12;
+    body2.castShadow = true;
+    const head = new THREE.Mesh(new THREE.SphereGeometry(0.26, 14, 14), whiteMat);
+    head.position.y = 1.58;
+    head.castShadow = true;
+    const scarf = new THREE.Mesh(new THREE.TorusGeometry(0.25, 0.07, 8, 14), accentMat);
+    scarf.rotation.x = Math.PI / 2;
+    scarf.position.y = 1.36;
+    const nose = new THREE.Mesh(new THREE.ConeGeometry(0.05, 0.24, 8), new THREE.MeshStandardMaterial({ color: 0xf97316 }));
+    nose.rotation.x = Math.PI / 2;
+    nose.position.set(0, 1.58, 0.3);
+    const hatBrim = new THREE.Mesh(new THREE.CylinderGeometry(0.3, 0.3, 0.06, 12), bootMat);
+    hatBrim.position.y = 1.8;
+    const hatTop = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.2, 0.32, 12), bootMat);
+    hatTop.position.y = 1.98;
+    root.add(body1, body2, head, scarf, nose, hatBrim, hatTop);
+
+    const twigMat = new THREE.MeshStandardMaterial({ color: 0x78350f, roughness: 0.9 });
+    leftLeg = new THREE.Mesh(legGeo, bootMat);
+    leftLeg.position.set(-0.16, 0.22, 0);
+    rightLeg = new THREE.Mesh(legGeo, bootMat);
+    rightLeg.position.set(0.16, 0.22, 0);
+    leftArm = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 0.5, 6), twigMat);
+    leftArm.position.set(-0.44, 1.12, 0);
+    leftArm.rotation.z = 0.35;
+    rightArm = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 0.5, 6), twigMat);
+    rightArm.position.set(0.44, 1.12, 0);
+    rightArm.rotation.z = -0.35;
+    root.add(leftLeg, rightLeg, leftArm, rightArm);
+  } else if (character === "reindeer") {
+    const furMat = new THREE.MeshStandardMaterial({ color: 0x8b5a2b, roughness: 0.75 });
+    const darkFurMat = new THREE.MeshStandardMaterial({ color: 0x4a2e16, roughness: 0.8 });
+    const torso = new THREE.Mesh(new THREE.CylinderGeometry(0.34, 0.4, 0.8, 12), furMat);
+    torso.position.y = 0.85;
+    torso.castShadow = true;
+    const belly = new THREE.Mesh(new THREE.SphereGeometry(0.26, 10, 10), new THREE.MeshStandardMaterial({ color: 0xd6b89c }));
+    belly.position.set(0, 0.82, 0.18);
+    const collar = new THREE.Mesh(new THREE.TorusGeometry(0.32, 0.07, 8, 14), accentMat);
+    collar.rotation.x = Math.PI / 2;
+    collar.position.y = 1.24;
+    const head = new THREE.Mesh(new THREE.SphereGeometry(0.27, 14, 14), furMat);
+    head.position.y = 1.48;
+    head.castShadow = true;
+    const rudolphNose = new THREE.Mesh(
+      new THREE.SphereGeometry(0.09, 10, 10),
+      new THREE.MeshStandardMaterial({ color: 0xef4444, emissive: 0x991b1b })
+    );
+    rudolphNose.position.set(0, 1.46, 0.28);
+    const antL = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.045, 0.45, 6), darkFurMat);
+    antL.position.set(-0.18, 1.82, 0);
+    antL.rotation.z = 0.35;
+    const antR = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.045, 0.45, 6), darkFurMat);
+    antR.position.set(0.18, 1.82, 0);
+    antR.rotation.z = -0.35;
+    root.add(torso, belly, collar, head, rudolphNose, antL, antR);
+
+    leftLeg = new THREE.Mesh(legGeo, darkFurMat);
+    leftLeg.position.set(-0.16, 0.23, 0);
+    rightLeg = new THREE.Mesh(legGeo, darkFurMat);
+    rightLeg.position.set(0.16, 0.23, 0);
+    leftArm = new THREE.Mesh(armGeo, furMat);
+    leftArm.position.set(-0.44, 0.95, 0);
+    leftArm.rotation.z = 0.2;
+    rightArm = new THREE.Mesh(armGeo, furMat);
+    rightArm.position.set(0.44, 0.95, 0);
+    rightArm.rotation.z = -0.2;
+    root.add(leftLeg, rightLeg, leftArm, rightArm);
+  } else if (character === "elf") {
+    const elfGreen = new THREE.MeshStandardMaterial({ color: 0x16a34a, roughness: 0.6 });
+    const torso = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.4, 0.78, 12), accentMat);
+    torso.position.y = 0.84;
+    torso.castShadow = true;
+    const collar = new THREE.Mesh(new THREE.TorusGeometry(0.3, 0.06, 8, 14), goldMat);
+    collar.rotation.x = Math.PI / 2;
+    collar.position.y = 1.24;
+    const head = new THREE.Mesh(new THREE.SphereGeometry(0.26, 14, 14), skinMat);
+    head.position.y = 1.48;
+    head.castShadow = true;
+    const earL = new THREE.Mesh(new THREE.ConeGeometry(0.06, 0.2, 6), skinMat);
+    earL.rotation.z = Math.PI / 2;
+    earL.position.set(-0.3, 1.48, 0);
+    const earR = new THREE.Mesh(new THREE.ConeGeometry(0.06, 0.2, 6), skinMat);
+    earR.rotation.z = -Math.PI / 2;
+    earR.position.set(0.3, 1.48, 0);
+    const hatCone = new THREE.Mesh(new THREE.ConeGeometry(0.26, 0.58, 12), elfGreen);
+    hatCone.position.set(0, 1.9, -0.03);
+    hatCone.rotation.x = -0.15;
+    const bell = new THREE.Mesh(new THREE.SphereGeometry(0.07, 8, 8), goldMat);
+    bell.position.set(0, 2.18, -0.08);
+    root.add(torso, collar, head, earL, earR, hatCone, bell);
+
+    leftLeg = new THREE.Mesh(legGeo, elfGreen);
+    leftLeg.position.set(-0.15, 0.23, 0);
+    rightLeg = new THREE.Mesh(legGeo, elfGreen);
+    rightLeg.position.set(0.15, 0.23, 0);
+    leftArm = new THREE.Mesh(armGeo, accentMat);
+    leftArm.position.set(-0.42, 0.94, 0);
+    leftArm.rotation.z = 0.2;
+    rightArm = new THREE.Mesh(armGeo, accentMat);
+    rightArm.position.set(0.42, 0.94, 0);
+    rightArm.rotation.z = -0.2;
+    root.add(leftLeg, rightLeg, leftArm, rightArm);
+  } else {
+    // Classic Santa
+    const torso = new THREE.Mesh(new THREE.CylinderGeometry(0.36, 0.44, 0.8, 12), accentMat);
+    torso.position.y = 0.85;
+    torso.castShadow = true;
+    const belt = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.43, 0.12, 12), bootMat);
+    belt.position.y = 0.68;
+    const buckle = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.14, 0.08), goldMat);
+    buckle.position.set(0, 0.68, 0.41);
+    const trim = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.46, 0.12, 12), whiteMat);
+    trim.position.y = 0.48;
+    const head = new THREE.Mesh(new THREE.SphereGeometry(0.28, 14, 14), skinMat);
+    head.position.y = 1.48;
+    head.castShadow = true;
+    const beard = new THREE.Mesh(new THREE.ConeGeometry(0.24, 0.32, 10), whiteMat);
+    beard.rotation.x = Math.PI;
+    beard.position.set(0, 1.32, 0.12);
+    const hatBrim = new THREE.Mesh(new THREE.TorusGeometry(0.27, 0.07, 8, 14), whiteMat);
+    hatBrim.rotation.x = Math.PI / 2;
+    hatBrim.position.y = 1.66;
+    const hatCone = new THREE.Mesh(new THREE.ConeGeometry(0.25, 0.5, 12), accentMat);
+    hatCone.position.set(0, 1.88, -0.04);
+    hatCone.rotation.x = -0.2;
+    hatCone.castShadow = true;
+    const pom = new THREE.Mesh(new THREE.SphereGeometry(0.08, 8, 8), whiteMat);
+    pom.position.set(0, 2.12, -0.09);
+    root.add(torso, belt, buckle, trim, head, beard, hatBrim, hatCone, pom);
+
+    leftLeg = new THREE.Mesh(legGeo, bootMat);
+    leftLeg.position.set(-0.16, 0.23, 0);
+    leftLeg.castShadow = true;
+    rightLeg = new THREE.Mesh(legGeo, bootMat);
+    rightLeg.position.set(0.16, 0.23, 0);
+    rightLeg.castShadow = true;
+    leftArm = new THREE.Mesh(armGeo, accentMat);
+    leftArm.position.set(-0.46, 0.95, 0);
+    leftArm.rotation.z = 0.2;
+    rightArm = new THREE.Mesh(armGeo, accentMat);
+    rightArm.position.set(0.46, 0.95, 0);
+    rightArm.rotation.z = -0.2;
+    root.add(leftLeg, rightLeg, leftArm, rightArm);
+  }
 
   const sprite = makeNameSprite(name);
   root.add(sprite);
@@ -215,13 +300,18 @@ function createSantaMesh(colorHex, name) {
 }
 
 // ---------------------------------------------------------------------------
-// Obstacle Course Definition (Santa Claus in Trouble Style)
+// Obstacle Course Definition (3 Levels)
 // ---------------------------------------------------------------------------
+const levelGroup = new THREE.Group();
+scene.add(levelGroup);
+
 const platforms = [];
 const bouncePads = [];
 const snowmen = [];
 const checkpoints = [];
 const presents = [];
+let finishZone = { x: 0, y: 10.1, z: -111.5, r: 3.0 };
+let currentLevel = 1;
 
 const snowBlockMat = new THREE.MeshStandardMaterial({ color: 0xf1f5f9, roughness: 0.75 });
 const dirtBaseMat = new THREE.MeshStandardMaterial({ color: 0x475569, roughness: 0.9 });
@@ -251,7 +341,7 @@ function addPlatform(x, y, z, w, h, d, opts = {}) {
   }
 
   group.position.set(x, y, z);
-  scene.add(group);
+  levelGroup.add(group);
 
   const plat = {
     mesh: group,
@@ -284,7 +374,7 @@ function addBouncePad(x, y, z) {
   );
   pad.position.set(x, y + 0.13, z);
   pad.receiveShadow = true;
-  scene.add(pad);
+  levelGroup.add(pad);
   bouncePads.push({ x, y: y + 0.13, z, r: 1.25, mesh: pad });
 }
 
@@ -313,7 +403,7 @@ function addSnowman(x, y, z, axis = "x", amp = 2.5, speed = 1.6, phase = 0) {
 
   g.add(b1, b2, b3, nose, hat);
   g.position.set(x, y, z);
-  scene.add(g);
+  levelGroup.add(g);
 
   snowmen.push({ mesh: g, baseX: x, baseY: y, baseZ: z, x, y, z, axis, amp, speed, phase });
 }
@@ -330,7 +420,7 @@ function addCheckpoint(id, x, y, z) {
   flag.position.set(0.45, 1.9, 0);
   g.add(pole, flag);
   g.position.set(x, y, z);
-  scene.add(g);
+  levelGroup.add(g);
   checkpoints.push({ id, x, y, z, flagMat, activated: id === 0 });
 }
 
@@ -346,80 +436,177 @@ function addPresent(id, x, y, z, color = 0xef4444) {
   const r2 = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.78, 0.8), ribbonMat);
   g.add(box, r1, r2);
   g.position.set(x, y, z);
-  scene.add(g);
+  levelGroup.add(g);
   presents.push({ id, mesh: g, baseY: y, x, z, collected: false });
 }
 
-// Build Course Layout
-// Start Area
-addPlatform(0, 0, 0, 9, 1, 9);
-addCheckpoint(0, 0, 0.5, 2.5);
+function addSleigh(x, y, z) {
+  finishZone = { x, y, z, r: 3.0 };
+  const sleigh = new THREE.Group();
+  const sleighBody = new THREE.Mesh(
+    new THREE.BoxGeometry(2.6, 1.0, 3.6),
+    new THREE.MeshStandardMaterial({ color: 0xb91c1c, roughness: 0.4 })
+  );
+  sleighBody.position.y = 0.8;
+  sleighBody.castShadow = true;
+  const runnerMat = new THREE.MeshStandardMaterial({ color: 0xfacc15, metalness: 0.7, roughness: 0.25 });
+  const rLeft = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.22, 4.2), runnerMat);
+  rLeft.position.set(-1.1, 0.15, 0);
+  const rRight = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.22, 4.2), runnerMat);
+  rRight.position.set(1.1, 0.15, 0);
+  sleigh.add(sleighBody, rLeft, rRight);
+  sleigh.position.set(x, y, z);
+  levelGroup.add(sleigh);
+}
 
-// Stepping Stones
-addPlatform(0, 0.5, -8, 4.5, 0.8, 4.5);
-addPresent(0, 0, 1.8, -8, 0xef4444);
+function loadLevel(lvl) {
+  currentLevel = lvl;
+  while (levelGroup.children.length > 0) {
+    levelGroup.remove(levelGroup.children[0]);
+  }
+  platforms.length = 0;
+  bouncePads.length = 0;
+  snowmen.length = 0;
+  checkpoints.length = 0;
+  presents.length = 0;
 
-addPlatform(-3.5, 1.2, -14.5, 4.2, 0.8, 4.2);
-addPresent(1, -3.5, 2.5, -14.5, 0x22c55e);
+  if (lvl === 2) {
+    // Level 2: Frozen Gauntlet
+    addPlatform(0, 0, 0, 9, 1, 9);
+    addCheckpoint(0, 0, 0.5, 2.5);
 
-addPlatform(2.5, 1.8, -20.5, 4.2, 0.8, 4.2);
-addPresent(2, 2.5, 3.1, -20.5, 0x3b82f6);
+    addPlatform(-3, 0.5, -9, 4, 0.8, 6, { type: "ice" });
+    addPresent(0, -3, 1.8, -9, 0x3b82f6);
+    addPlatform(3, 1.0, -16, 4, 0.8, 6, { type: "ice" });
+    addPresent(1, 3, 2.3, -16, 0x22c55e);
 
-// Ice Bridge + Patrolling Snowman
-addPlatform(0, 2.0, -31, 6, 0.8, 12, { type: "ice" });
-addSnowman(0, 2.4, -31, "x", 2.1, 1.8, 0);
-addPresent(3, -1.8, 3.3, -29, 0xa855f7);
-addPresent(4, 1.8, 3.3, -33, 0xec4899);
+    addPlatform(0, 1.5, -26, 4.2, 0.8, 4.2, { type: "moving", moveAxis: "x", moveAmp: 4.5, moveSpeed: 1.8, movePhase: 0 });
+    addPresent(2, 0, 2.9, -26, 0xef4444);
+    addPlatform(0, 2.0, -34, 4.2, 0.8, 4.2, { type: "moving", moveAxis: "x", moveAmp: 4.5, moveSpeed: 1.8, movePhase: Math.PI });
+    addPresent(3, 0, 3.4, -34, 0xa855f7);
 
-// Checkpoint 1 + Bounce Pad
-addPlatform(0, 2.0, -42, 7, 1, 6);
-addCheckpoint(1, -2.2, 2.5, -42);
-addBouncePad(0, 2.5, -43.5);
+    addPlatform(0, 2.0, -44, 8, 1, 10);
+    addCheckpoint(1, -2.5, 2.5, -41);
+    addSnowman(0, 2.5, -44, "x", 3.0, 2.4, 0);
+    addBouncePad(0, 2.5, -47.2);
+    addPresent(4, 2.5, 3.5, -44, 0xf97316);
 
-// High Moving Platforms
-addPlatform(0, 5.5, -52, 4.5, 0.8, 4.5, { type: "moving", moveAxis: "x", moveAmp: 3.8, moveSpeed: 1.3, movePhase: 0 });
-addPresent(5, 0, 7.0, -52, 0xf97316);
+    addPlatform(0, 8.0, -56, 6, 0.8, 10, { type: "ice" });
+    addSnowman(0, 8.4, -56, "x", 2.2, 2.3, 1.2);
+    addPresent(5, -1.8, 9.4, -54, 0xec4899);
+    addPresent(6, 1.8, 9.4, -58, 0x14b8a6);
 
-addPlatform(0, 6.0, -60, 4.5, 0.8, 4.5, { type: "moving", moveAxis: "x", moveAmp: 3.8, moveSpeed: 1.3, movePhase: Math.PI });
-addPresent(6, 0, 7.5, -60, 0x14b8a6);
+    addPlatform(0, 8.5, -67, 4.5, 0.8, 4.5, { type: "moving", moveAxis: "y", moveAmp: 2.5, moveSpeed: 1.8, movePhase: 0 });
+    addPresent(7, 0, 11.5, -67, 0xeab308);
 
-// Vertical Elevator Platform
-addPlatform(0, 7.0, -68, 5, 0.8, 5, { type: "moving", moveAxis: "y", moveAmp: 2.2, moveSpeed: 1.5, movePhase: 0 });
-addPresent(7, 0, 9.8, -68, 0xeab308);
+    addPlatform(0, 10.0, -78, 8, 1, 12);
+    addCheckpoint(2, 2.5, 10.5, -74);
+    addSnowman(0, 10.5, -78, "x", 2.9, 2.6, 0);
+    addSnowman(0, 10.5, -81.5, "x", 2.9, 2.6, Math.PI);
+    addPresent(8, 0, 11.8, -79.5, 0xef4444);
 
-// Snowman Gauntlet Platform + Checkpoint 2
-addPlatform(0, 8.0, -80, 8, 1, 14);
-addCheckpoint(2, 2.8, 8.5, -75);
-addSnowman(0, 8.5, -79, "x", 2.8, 2.2, 0);
-addSnowman(0, 8.5, -83.5, "x", 2.8, 2.2, Math.PI);
-addPresent(8, 0, 9.8, -81.2, 0xef4444);
+    addPlatform(-3.2, 10.5, -90, 3.6, 0.8, 5.5, { type: "ice" });
+    addPresent(9, -3.2, 11.8, -90, 0x3b82f6);
+    addPlatform(3.2, 11.0, -97, 3.6, 0.8, 5.5, { type: "ice" });
+    addPresent(10, 3.2, 12.3, -97, 0x22c55e);
 
-// Final Ice Sprint
-addPlatform(-2.5, 8.5, -92, 3.8, 0.8, 6, { type: "ice" });
-addPresent(9, -2.5, 9.8, -92, 0x3b82f6);
-addPlatform(2.5, 9.0, -99, 3.8, 0.8, 6, { type: "ice" });
-addPresent(10, 2.5, 10.3, -99, 0x22c55e);
+    addPlatform(0, 11.5, -108, 11, 1.2, 11);
+    addPresent(11, 0, 13.2, -104.5, 0xfacc15);
+    addSleigh(0, 12.1, -109.5);
+  } else if (lvl === 3) {
+    // Level 3: Candy Cane Summit
+    addPlatform(0, 0, 0, 9, 1, 9);
+    addCheckpoint(0, 0, 0.5, 2.5);
+    addBouncePad(0, 0.5, -2.5);
 
-// Finish Platform + Sleigh
-addPlatform(0, 9.5, -110, 11, 1.2, 11);
-addPresent(11, 0, 11.2, -106.5, 0xfacc15);
+    addPlatform(0, 6.0, -11, 5, 0.8, 5);
+    addPresent(0, 0, 7.5, -11, 0xef4444);
+    addBouncePad(0, 6.4, -12.2);
 
-const finishZone = { x: 0, y: 10.1, z: -111.5, r: 3.0 };
-const sleigh = new THREE.Group();
-const sleighBody = new THREE.Mesh(
-  new THREE.BoxGeometry(2.6, 1.0, 3.6),
-  new THREE.MeshStandardMaterial({ color: 0xb91c1c, roughness: 0.4 })
-);
-sleighBody.position.y = 0.8;
-sleighBody.castShadow = true;
-const runnerMat = new THREE.MeshStandardMaterial({ color: 0xfacc15, metalness: 0.7, roughness: 0.25 });
-const rLeft = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.22, 4.2), runnerMat);
-rLeft.position.set(-1.1, 0.15, 0);
-const rRight = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.22, 4.2), runnerMat);
-rRight.position.set(1.1, 0.15, 0);
-sleigh.add(sleighBody, rLeft, rRight);
-sleigh.position.set(finishZone.x, finishZone.y, finishZone.z);
-scene.add(sleigh);
+    addPlatform(0, 12.0, -21, 6, 0.8, 8, { type: "ice" });
+    addSnowman(0, 12.4, -21, "x", 2.2, 2.3, 0);
+    addPresent(1, -2, 13.5, -20, 0x22c55e);
+    addPresent(2, 2, 13.5, -22, 0x3b82f6);
+
+    addPlatform(0, 12.5, -31, 4, 0.8, 4, { type: "moving", moveAxis: "y", moveAmp: 2.8, moveSpeed: 1.9, movePhase: 0 });
+    addPresent(3, 0, 15.8, -31, 0xa855f7);
+
+    addPlatform(0, 14.5, -40, 4, 0.8, 4, { type: "moving", moveAxis: "x", moveAmp: 4.5, moveSpeed: 2.0, movePhase: 0 });
+    addPresent(4, 0, 16.0, -40, 0xf97316);
+
+    addPlatform(0, 15.0, -50, 7, 1, 8);
+    addCheckpoint(1, -2.2, 15.5, -48);
+    addSnowman(0, 15.5, -51, "x", 2.6, 2.5, 0);
+    addPresent(5, 0, 16.8, -52, 0xec4899);
+
+    addPlatform(-3.5, 15.5, -60, 3.5, 0.8, 5, { type: "ice" });
+    addPresent(6, -3.5, 16.8, -60, 0x14b8a6);
+    addPlatform(3.5, 16.0, -67, 3.5, 0.8, 5, { type: "ice" });
+    addPresent(7, 3.5, 17.3, -67, 0xeab308);
+    addPlatform(0, 16.5, -75, 4, 0.8, 4, { type: "moving", moveAxis: "x", moveAmp: 4.2, moveSpeed: 2.1, movePhase: Math.PI });
+    addPresent(8, 0, 18.0, -75, 0xef4444);
+
+    addPlatform(0, 17.0, -88, 8, 1, 16);
+    addCheckpoint(2, 2.5, 17.5, -82);
+    addSnowman(0, 17.5, -85, "x", 3.0, 2.7, 0);
+    addSnowman(0, 17.5, -89, "x", 3.0, 2.7, Math.PI);
+    addSnowman(0, 17.5, -93, "x", 3.0, 2.7, 1.5);
+    addPresent(9, -2.2, 18.8, -87, 0x3b82f6);
+    addPresent(10, 2.2, 18.8, -91, 0x22c55e);
+
+    addPlatform(0, 17.5, -104, 11, 1.2, 11);
+    addPresent(11, 0, 19.2, -100.5, 0xfacc15);
+    addSleigh(0, 18.1, -105.5);
+  } else {
+    // Level 1: Snowy Skyway
+    addPlatform(0, 0, 0, 9, 1, 9);
+    addCheckpoint(0, 0, 0.5, 2.5);
+
+    addPlatform(0, 0.5, -8, 4.5, 0.8, 4.5);
+    addPresent(0, 0, 1.8, -8, 0xef4444);
+
+    addPlatform(-3.5, 1.2, -14.5, 4.2, 0.8, 4.2);
+    addPresent(1, -3.5, 2.5, -14.5, 0x22c55e);
+
+    addPlatform(2.5, 1.8, -20.5, 4.2, 0.8, 4.2);
+    addPresent(2, 2.5, 3.1, -20.5, 0x3b82f6);
+
+    addPlatform(0, 2.0, -31, 6, 0.8, 12, { type: "ice" });
+    addSnowman(0, 2.4, -31, "x", 2.1, 1.8, 0);
+    addPresent(3, -1.8, 3.3, -29, 0xa855f7);
+    addPresent(4, 1.8, 3.3, -33, 0xec4899);
+
+    addPlatform(0, 2.0, -42, 7, 1, 6);
+    addCheckpoint(1, -2.2, 2.5, -42);
+    addBouncePad(0, 2.5, -43.5);
+
+    addPlatform(0, 5.5, -52, 4.5, 0.8, 4.5, { type: "moving", moveAxis: "x", moveAmp: 3.8, moveSpeed: 1.3, movePhase: 0 });
+    addPresent(5, 0, 7.0, -52, 0xf97316);
+
+    addPlatform(0, 6.0, -60, 4.5, 0.8, 4.5, { type: "moving", moveAxis: "x", moveAmp: 3.8, moveSpeed: 1.3, movePhase: Math.PI });
+    addPresent(6, 0, 7.5, -60, 0x14b8a6);
+
+    addPlatform(0, 7.0, -68, 5, 0.8, 5, { type: "moving", moveAxis: "y", moveAmp: 2.2, moveSpeed: 1.5, movePhase: 0 });
+    addPresent(7, 0, 9.8, -68, 0xeab308);
+
+    addPlatform(0, 8.0, -80, 8, 1, 14);
+    addCheckpoint(2, 2.8, 8.5, -75);
+    addSnowman(0, 8.5, -79, "x", 2.8, 2.2, 0);
+    addSnowman(0, 8.5, -83.5, "x", 2.8, 2.2, Math.PI);
+    addPresent(8, 0, 9.8, -81.2, 0xef4444);
+
+    addPlatform(-2.5, 8.5, -92, 3.8, 0.8, 6, { type: "ice" });
+    addPresent(9, -2.5, 9.8, -92, 0x3b82f6);
+    addPlatform(2.5, 9.0, -99, 3.8, 0.8, 6, { type: "ice" });
+    addPresent(10, 2.5, 10.3, -99, 0x22c55e);
+
+    addPlatform(0, 9.5, -110, 11, 1.2, 11);
+    addPresent(11, 0, 11.2, -106.5, 0xfacc15);
+    addSleigh(0, 10.1, -111.5);
+  }
+}
+
+loadLevel(1);
 
 // ---------------------------------------------------------------------------
 // Local Player State & Controls
@@ -456,6 +643,7 @@ const localPlayer = {
   id: null,
   name: "Santa",
   color: "#e63946",
+  character: "santa",
   x: 0,
   y: 2,
   z: 0,
@@ -491,6 +679,7 @@ function getSyncedServerTime() {
 const hudEl = document.getElementById("hud");
 const joinOverlay = document.getElementById("join-overlay");
 const hudRoom = document.getElementById("hud-room");
+const hudLevel = document.getElementById("hud-level");
 const hudPresents = document.getElementById("hud-presents");
 const hudTimer = document.getElementById("hud-timer");
 const leaderboardList = document.getElementById("leaderboard-list");
@@ -554,7 +743,7 @@ function spawnOrUpdateRemote(p) {
   if (p.id === localPlayer.id) return;
   let entry = remotePlayers.get(p.id);
   if (!entry) {
-    const mesh = createSantaMesh(p.color, p.name);
+    const mesh = createCharacterMesh(p.character || "santa", p.color, p.name);
     mesh.position.set(p.x, p.y, p.z);
     scene.add(mesh);
     entry = {
@@ -575,12 +764,21 @@ function spawnOrUpdateRemote(p) {
   }
 }
 
-function connectAndJoin(name, room) {
+let selectedCharacter = "santa";
+document.querySelectorAll(".char-btn").forEach((btn) => {
+  btn.addEventListener("click", () => {
+    document.querySelectorAll(".char-btn").forEach((b) => b.classList.remove("active"));
+    btn.classList.add("active");
+    selectedCharacter = btn.dataset.char;
+  });
+});
+
+function connectAndJoin(name, room, character, level) {
   const proto = location.protocol === "https:" ? "wss:" : "ws:";
   ws = new WebSocket(`${proto}//${location.host}/ws`);
 
   ws.addEventListener("open", () => {
-    ws.send(JSON.stringify({ type: "join", name, room }));
+    ws.send(JSON.stringify({ type: "join", name, room, character, level }));
   });
 
   ws.addEventListener("message", (ev) => {
@@ -589,11 +787,15 @@ function connectAndJoin(name, room) {
       localPlayer.id = msg.id;
       localPlayer.name = name;
       localPlayer.color = msg.color;
+      localPlayer.character = msg.character || character;
       serverTimeOffset = msg.serverTime - performance.now() / 1000;
       raceStartTime = msg.raceStartTime;
 
+      loadLevel(msg.level || 1);
+      hudLevel.textContent = `${currentLevel}/3`;
+
       if (localPlayer.mesh) scene.remove(localPlayer.mesh);
-      localPlayer.mesh = createSantaMesh(localPlayer.color, localPlayer.name);
+      localPlayer.mesh = createCharacterMesh(localPlayer.character, localPlayer.color, localPlayer.name);
       scene.add(localPlayer.mesh);
 
       resetLocalCourse();
@@ -604,7 +806,7 @@ function connectAndJoin(name, room) {
 
       msg.players.forEach(spawnOrUpdateRemote);
       renderLeaderboard(msg.players);
-      showToast(`Joined room ${msg.room}!`);
+      showToast(`Joined room ${msg.room} (Level ${currentLevel})!`);
     } else if (msg.type === "player_join") {
       spawnOrUpdateRemote(msg.player);
       showToast(`${msg.player.name} joined the race!`);
@@ -619,12 +821,16 @@ function connectAndJoin(name, room) {
         remotePlayers.delete(msg.id);
       }
     } else if (msg.type === "player_finished") {
-      showToast(`🎅 ${msg.name} finished in ${msg.finishTime}s (${msg.presents} presents)!`);
+      showToast(`🏁 ${msg.name} finished in ${msg.finishTime}s (${msg.presents} presents)!`);
     } else if (msg.type === "race_restart") {
       serverTimeOffset = msg.serverTime - performance.now() / 1000;
       raceStartTime = msg.raceStartTime;
+      if (msg.level && msg.level !== currentLevel) {
+        loadLevel(msg.level);
+      }
+      hudLevel.textContent = `${currentLevel}/3`;
       resetLocalCourse();
-      showToast("Race restarted!");
+      showToast(`Level ${currentLevel} started!`);
     }
   });
 
@@ -638,12 +844,20 @@ document.getElementById("join-form").addEventListener("submit", (e) => {
   sfx.init();
   const name = document.getElementById("player-name").value.trim() || "Santa";
   const room = document.getElementById("room-code").value.trim() || "XMAS";
-  connectAndJoin(name, room);
+  const level = parseInt(document.getElementById("level-select").value, 10) || 1;
+  connectAndJoin(name, room, selectedCharacter, level);
+});
+
+document.getElementById("btn-next-level").addEventListener("click", () => {
+  if (ws && ws.readyState === WebSocket.OPEN) {
+    const nextLvl = (currentLevel % 3) + 1;
+    ws.send(JSON.stringify({ type: "restart", level: nextLvl }));
+  }
 });
 
 document.getElementById("btn-restart").addEventListener("click", () => {
   if (ws && ws.readyState === WebSocket.OPEN) {
-    ws.send(JSON.stringify({ type: "restart" }));
+    ws.send(JSON.stringify({ type: "restart", level: currentLevel }));
   }
 });
 

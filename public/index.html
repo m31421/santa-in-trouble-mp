@@ -28,9 +28,28 @@
           <span>Your Name</span>
           <input id="player-name" type="text" maxlength="16" placeholder="Santa" value="Santa" required />
         </label>
+        <div class="form-row">
+          <label>
+            <span>Room Code</span>
+            <input id="room-code" type="text" maxlength="8" placeholder="XMAS" value="XMAS" required />
+          </label>
+          <label>
+            <span>Starting Level</span>
+            <select id="level-select">
+              <option value="1">1: Snowy Skyway</option>
+              <option value="2">2: Frozen Gauntlet</option>
+              <option value="3">3: Candy Cane Summit</option>
+            </select>
+          </label>
+        </div>
         <label>
-          <span>Room Code</span>
-          <input id="room-code" type="text" maxlength="8" placeholder="XMAS" value="XMAS" required />
+          <span>Choose Character</span>
+          <div class="char-grid" id="char-grid">
+            <button type="button" class="char-btn active" data-char="santa">🎅 Santa</button>
+            <button type="button" class="char-btn" data-char="elf">🧝 Elf</button>
+            <button type="button" class="char-btn" data-char="snowman">⛄ Snowman</button>
+            <button type="button" class="char-btn" data-char="reindeer">🦌 Reindeer</button>
+          </div>
         </label>
         <button type="submit" class="btn-primary">Join Race</button>
       </form>
@@ -45,6 +64,7 @@
   <div id="hud" class="hidden">
     <div class="hud-top-left">
       <div class="hud-pill">Room: <strong id="hud-room">XMAS</strong></div>
+      <div class="hud-pill">Level: <strong id="hud-level">1/3</strong></div>
       <div class="hud-pill">Presents: <strong id="hud-presents">0 / 12</strong></div>
       <div class="hud-pill">Time: <strong id="hud-timer">0.0s</strong></div>
     </div>
@@ -63,7 +83,8 @@
         <h2>Sleigh Reached!</h2>
         <p id="finish-summary"></p>
         <div class="finish-actions">
-          <button id="btn-restart" class="btn-primary">Restart Race for Room</button>
+          <button id="btn-next-level" class="btn-primary">Next Level</button>
+          <button id="btn-restart" class="btn-secondary">Replay Level</button>
         </div>
       </div>
     </div>

@@ -45,6 +45,7 @@ class Room:
         self.players: Dict[str, dict] = {}
         self.clients: Dict[str, "WSClient"] = {}
         self.race_start_time: float = server_time()
+        self.level: int = 1
         self.color_index = 0
 
     def next_color(self) -> str:
@@ -184,7 +185,15 @@ async def handle_ws(reader: asyncio.StreamReader, writer: asyncio.StreamWriter, 
             if mtype == "join":
                 name = str(msg.get("name", "Santa"))[:16].strip() or "Santa"
                 room_code = str(msg.get("room", "XMAS"))
+                character = str(msg.get("character", "santa")).lower()
+                if character not in ("santa", "elf", "snowman", "reindeer"):
+                    character = "santa"
                 room = get_room(room_code)
+                if "level" in msg and not room.players:
+                    try:
+                        room.level = max(1, min(3, int(msg["level"])))
+                    except Exception:
+                        pass
 
                 # Leave previous room if any
                 if client.room and client.player_id in client.room.clients:
@@ -199,6 +208,7 @@ async def handle_ws(reader: asyncio.StreamReader, writer: asyncio.StreamWriter, 
                     "id": client.player_id,
                     "name": name,
                     "color": color,
+                    "character": character,
                     "x": 0.0,
                     "y": 2.0,
                     "z": 0.0,
@@ -216,6 +226,8 @@ async def handle_ws(reader: asyncio.StreamReader, writer: asyncio.StreamWriter, 
                     "id": client.player_id,
                     "room": room.code,
                     "color": color,
+                    "character": character,
+                    "level": room.level,
                     "serverTime": server_time(),
                     "raceStartTime": room.race_start_time,
                     "players": list(room.players.values()),
@@ -255,6 +267,11 @@ async def handle_ws(reader: asyncio.StreamReader, writer: asyncio.StreamWriter, 
 
             elif mtype == "restart" and client.room:
                 room = client.room
+                if "level" in msg:
+                    try:
+                        room.level = max(1, min(3, int(msg["level"])))
+                    except Exception:
+                        pass
                 room.race_start_time = server_time()
                 for p in room.players.values():
                     p["finishTime"] = None
@@ -262,7 +279,12 @@ async def handle_ws(reader: asyncio.StreamReader, writer: asyncio.StreamWriter, 
                     p["checkpoint"] = 0
                 await broadcast_room(
                     room,
-                    {"type": "race_restart", "raceStartTime": room.race_start_time, "serverTime": server_time()},
+                    {
+                        "type": "race_restart",
+                        "level": room.level,
+                        "raceStartTime": room.race_start_time,
+                        "serverTime": server_time(),
+                    },
                 )
 
     except (asyncio.IncompleteReadError, ConnectionResetError, BrokenPipeError):
